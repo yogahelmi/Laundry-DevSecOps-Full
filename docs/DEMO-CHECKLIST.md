@@ -68,7 +68,7 @@ Lalu buka:
 ### Demo rollback (5.3)
 - Windows: `.\rollback-local.ps1` (butuh image `:previous` di GHCR → minimal 2x CD sukses)
 - WSL/Linux: `ansible-playbook -i ansible/inventory.ini ansible/deploy.yml -e image_tag=<tag-rusak>` → auto-rollback
-- GitHub: *Actions → Rollback - Restore Previous Image → Run workflow* (target `previous`, reason `INC-DEMO-01`)
+- GitHub: *Actions → Rollback - Restore Previous Image → Run workflow* (otomatis ke `:previous`; tanpa input supaya lulus Checkov CKV_GHA_7)
 
 ## C. Pertanyaan yang mungkin muncul
 - **Kenapa ZAP API scan pakai JWT?** Supaya endpoint terproteksi ikut diserang (authenticated active scan), bukan cuma halaman publik.

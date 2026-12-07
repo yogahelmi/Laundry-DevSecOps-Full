@@ -21,4 +21,7 @@ regexes = [
   '''DAST_ONLY_SECRET_CHANGE_ME_2026_0123456789abcdef''',
   '''REPLACE_WITH_[A-Z_0-9]+''',
   '''CHANGE_THIS_[A-Z_]+''',
+  # False positive (generic-api-key) triaged 2026-12-07: ZAP scanner tuning
+  # option documented in docs/03-devsecops-pipeline.md, not a credential.
+  '''max(Scan|Rule)DurationInMins=[0-9]+''',
 ]

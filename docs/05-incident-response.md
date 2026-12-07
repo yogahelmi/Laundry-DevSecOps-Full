@@ -77,7 +77,7 @@ Alert: `InvalidTokenSpike`, atau ditemukan secret di repo (Gitleaks).
 | Metode | Kapan | Perintah |
 |---|---|---|
 | **Otomatis** saat deploy | Health gate gagal setelah rilis | `ansible-playbook -i ansible/inventory.ini ansible/deploy.yml -e image_tag=<sha>` → block/rescue mengembalikan image yang sebelumnya berjalan, verifikasi health, lalu menandai play gagal |
-| Registry | Rilis buruk sudah jadi `latest` | GitHub Actions → **Rollback - Restore Previous Image** → `target=previous` atau SHA, isi `reason=INC-…` |
+| Registry | Rilis buruk sudah jadi `latest` | GitHub Actions → **Rollback - Restore Previous Image** → *Run workflow* (selalu ke `:previous`, tanpa input — Checkov CKV_GHA_7). Rollback ke SHA tertentu: Ansible / PowerShell di bawah. Catat ID insiden di log insiden |
 | Host (Linux/WSL) | Setelah rollback registry | `ansible-playbook -i ansible/inventory.ini ansible/rollback.yml [-e image_tag=<sha>]` |
 | Host (Windows) | Sama | `.\rollback-local.ps1 [-Tag <sha>]` |
 

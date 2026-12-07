@@ -21,9 +21,13 @@ RUN npm run build
 # ==========================================
 FROM nginxinc/nginx-unprivileged:stable-alpine AS runtime
 
-# Upgrade operating system packages
+# Upgrade operating system packages.
+# APK_REFRESH changes on every CI run so this layer is never served from a
+# stale build cache (otherwise already-fixed CVEs reappear in the image).
 USER root
-RUN apk update \
+ARG APK_REFRESH=manual
+RUN echo "apk refresh: ${APK_REFRESH}" \
+    && apk update \
     && apk upgrade --no-cache \
     && rm -rf /var/cache/apk/*
 

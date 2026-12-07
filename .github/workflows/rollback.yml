@@ -1,19 +1,13 @@
 name: Rollback - Restore Previous Image
 
-# Re-points :latest in GHCR to a known-good release (incident runbook RB-01).
-# Then run ansible/rollback.yml (or rollback-local.ps1) on the host.
-# Inputs are passed through env and validated - never interpolated into shell.
+# Re-points :latest in GHCR to the :previous release (incident runbook RB-01).
+# No workflow_dispatch inputs on purpose (Checkov CKV_GHA_7): user input cannot
+# influence what is published. Record the incident ID in the run / incident log.
+# To roll back to a specific commit SHA use ansible/rollback.yml or
+# rollback-local.ps1 on the host.
 
 on:
   workflow_dispatch:
-    inputs:
-      target:
-        description: "Tag to restore: 'previous' or a 40-char commit SHA"
-        required: true
-        default: previous
-      reason:
-        description: "Incident ID / reason (e.g. INC-2026-001)"
-        required: true
 
 permissions:
   contents: read
@@ -24,26 +18,15 @@ concurrency:
 
 jobs:
   rollback:
-    name: Re-point latest to ${{ inputs.target }}
+    name: Re-point latest to previous
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
       packages: write
     env:
-      TARGET: ${{ inputs.target }}
-      REASON: ${{ inputs.reason }}
       OWNER: ${{ github.repository_owner }}
     steps:
-      - name: Validate input
-        run: |
-          if [ "$TARGET" != "previous" ] && ! [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error::target must be 'previous' or a 40-char commit SHA"; exit 1
-          fi
-          if ! [[ "$REASON" =~ ^[A-Za-z0-9\ ._:#-]{3,100}$ ]]; then
-            echo "::error::reason contains unsupported characters"; exit 1
-          fi
-
       - uses: docker/setup-buildx-action@v3
 
       - name: Login to GHCR
@@ -53,21 +36,20 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Re-tag images
+      - name: Re-tag images (latest -> previous)
         run: |
           owner="${OWNER,,}"
           {
             echo "## Rollback executed"
-            echo "- target: \`${TARGET}\`"
-            echo "- reason: ${REASON}"
+            echo "- target: \`previous\`"
             echo "- by: ${GITHUB_ACTOR}"
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
           for svc in backend frontend; do
             img="ghcr.io/${owner}/laundry-${svc}"
-            docker buildx imagetools inspect "${img}:${TARGET}" >/dev/null
-            docker buildx imagetools create -t "${img}:latest" "${img}:${TARGET}"
-            echo "- \`${img}:latest\` -> \`${TARGET}\`" >> "$GITHUB_STEP_SUMMARY"
+            docker buildx imagetools inspect "${img}:previous" >/dev/null
+            docker buildx imagetools create -t "${img}:latest" "${img}:previous"
+            echo "- \`${img}:latest\` -> \`previous\`" >> "$GITHUB_STEP_SUMMARY"
           done
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "Next: run \`ansible-playbook -i ansible/inventory.ini ansible/rollback.yml\` or \`.\\rollback-local.ps1\` on the host." >> "$GITHUB_STEP_SUMMARY"

@@ -52,6 +52,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ./${{ matrix.service }}
+          build-args: APK_REFRESH=${{ github.run_id }}
           load: true
           push: false
           tags: ${{ steps.vars.outputs.image }}:${{ github.sha }}
@@ -91,6 +92,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ./${{ matrix.service }}
+          build-args: APK_REFRESH=${{ github.run_id }}
           push: true
           tags: |
             ${{ steps.vars.outputs.image }}:${{ github.sha }}
