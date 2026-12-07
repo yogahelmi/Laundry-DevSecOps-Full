@@ -244,6 +244,12 @@ app.post('/api/auth/register', registerLimiter, async (req, res) => {
   if (!isValidName(name) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !validatePassword(password)) {
     return res.status(400).json({ success: false, error: 'Nama, email valid, dan password minimal 12 karakter wajib diisi.' });
   }
+  // The phone number is stored on the linked customer record so Admin/Staff can
+  // find the customer and attach name + phone when creating an order.
+  const phone = typeof req.body?.phone === 'string' ? req.body.phone.trim() : '';
+  if (!isValidPhone(phone)) {
+    return res.status(400).json({ success: false, error: 'Nomor HP wajib diisi dan harus valid (6-20 karakter: angka, boleh diawali +).' });
+  }
   try {
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
     const connection = await pool.getConnection();
@@ -251,7 +257,7 @@ app.post('/api/auth/register', registerLimiter, async (req, res) => {
       await connection.beginTransaction();
       const [customerResult] = await connection.query(
         'INSERT INTO customers (name, phone, email) VALUES (?, ?, ?)',
-        [name, '', email]
+        [name, phone, email]
       );
       const [result] = await connection.query(
         'INSERT INTO users (name, email, password_hash, role, customer_id) VALUES (?, ?, ?, ?, ?)',
@@ -358,6 +364,11 @@ app.post('/api/admin/users', authenticateToken, authorizeRoles('admin'), async (
   if (!isValidName(name) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !validatePassword(password) || !['staff', 'customer'].includes(role)) {
     return res.status(400).json({ success: false, error: 'Nama, email valid, password 12-72 karakter, dan role staff/customer wajib diisi.' });
   }
+  // Optional for admin-created accounts, but validated when present.
+  const phone = typeof req.body?.phone === 'string' ? req.body.phone.trim() : '';
+  if (phone && !isValidPhone(phone)) {
+    return res.status(400).json({ success: false, error: 'Nomor HP tidak valid.' });
+  }
   try {
     const hash = await bcrypt.hash(password, BCRYPT_ROUNDS);
     if (role === 'customer') {
@@ -365,7 +376,7 @@ app.post('/api/admin/users', authenticateToken, authorizeRoles('admin'), async (
       try {
         await connection.beginTransaction();
         const [customerResult] = await connection.query(
-          'INSERT INTO customers (name, phone, email) VALUES (?, ?, ?)', [name, '', email]
+          'INSERT INTO customers (name, phone, email) VALUES (?, ?, ?)', [name, phone, email]
         );
         const [result] = await connection.query(
           'INSERT INTO users (name,email,password_hash,role,customer_id) VALUES (?,?,?,?,?)',

@@ -47,6 +47,11 @@
           <input v-model.trim="registerForm.email" type="email" autocomplete="email" required class="mt-1 w-full rounded-md border p-2">
         </div>
         <div>
+          <label class="block text-sm font-medium">Nomor HP</label>
+          <input v-model.trim="registerForm.phone" type="tel" inputmode="tel" minlength="6" maxlength="20" pattern="\+?[0-9][0-9 \-]{5,19}" autocomplete="tel" required placeholder="contoh: 081234567890" class="mt-1 w-full rounded-md border p-2">
+          <p class="mt-1 text-xs text-gray-500">Dipakai admin/staff untuk mencatat pesanan dan menghubungi Anda.</p>
+        </div>
+        <div>
           <label class="block text-sm font-medium">Password (minimal 12 karakter)</label>
           <input v-model="registerForm.password" type="password" minlength="12" maxlength="72" autocomplete="new-password" required class="mt-1 w-full rounded-md border p-2">
         </div>
@@ -129,6 +134,7 @@
                   <td class="px-4 py-3 text-sm">
                     <strong>{{ order.id }}</strong>
                     <div v-if="canManageOrders" class="text-gray-500">{{ order.customer_name }}</div>
+                    <div v-if="canManageOrders && order.customer_phone" class="text-xs text-gray-500">{{ order.customer_phone }}</div>
                   </td>
                   <td class="px-4 py-3 text-sm">
                     {{ order.service_name }}
@@ -167,7 +173,7 @@ export default {
       message: '',
       messageType: 'success',
       authForm: { email: '', password: '' },
-      registerForm: { name: '', email: '', password: '' },
+      registerForm: { name: '', email: '', phone: '', password: '' },
       services: [],
       orders: [],
       statuses: ['Queue', 'Washing', 'Ironing', 'Done', 'Picked Up'],
@@ -261,7 +267,7 @@ export default {
         }
 
         const registeredEmail = this.registerForm.email
-        this.registerForm = { name: '', email: '', password: '' }
+        this.registerForm = { name: '', email: '', phone: '', password: '' }
         this.authMode = 'login'
         this.authForm.email = registeredEmail
         this.setMessage('Registrasi berhasil. Silakan login.')

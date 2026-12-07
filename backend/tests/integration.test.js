@@ -257,6 +257,70 @@ test('Customer tidak dapat mengakses riwayat pesanan Customer lain', async () =>
   assert.equal(response.status, 404);
 });
 
+test('Registrasi tanpa nomor HP ditolak', async () => {
+  const response = await request(app)
+    .post('/api/auth/register')
+    .send({
+      name: 'Tanpa Nomor',
+      email: `nophone-${testRun}@integration.test`,
+      password: 'TestPassword123!'
+    });
+
+  assert.equal(response.status, 400);
+});
+
+test('Registrasi dengan nomor HP tidak valid ditolak', async () => {
+  const response = await request(app)
+    .post('/api/auth/register')
+    .send({
+      name: 'Nomor Salah',
+      email: `badphone-${testRun}@integration.test`,
+      phone: '<script>alert(1)</script>',
+      password: 'TestPassword123!'
+    });
+
+  assert.equal(response.status, 400);
+});
+
+test('Registrasi menyimpan nomor HP dan Admin dapat memakainya untuk pesanan', async () => {
+  const email = `withphone-${testRun}@integration.test`;
+  const phone = `0813${Date.now().toString().slice(-8)}`;
+
+  const registered = await request(app)
+    .post('/api/auth/register')
+    .send({ name: 'Customer Baru', email, phone, password: 'TestPassword123!' });
+
+  assert.equal(registered.status, 201);
+
+  // Admin menemukan customer lewat nomor HP yang didaftarkan.
+  const search = await request(app)
+    .get('/api/customers')
+    .query({ q: phone })
+    .set('Authorization', `Bearer ${adminToken}`);
+
+  assert.equal(search.status, 200);
+  const found = search.body.data.find(item => item.email === email);
+  assert.ok(found, 'customer hasil registrasi harus muncul di pencarian');
+  assert.equal(found.phone, phone);
+
+  // Pesanan yang dibuat Admin untuk customer itu membawa nama + nomor HP.
+  const created = await request(app)
+    .post('/api/orders')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ customer_id: found.id, service_id: 1, weight: 2 });
+
+  assert.equal(created.status, 201);
+
+  const orders = await request(app)
+    .get('/api/orders')
+    .set('Authorization', `Bearer ${adminToken}`);
+
+  const order = orders.body.data.find(item => item.id === created.body.order_id);
+  assert.ok(order);
+  assert.equal(order.customer_name, 'Customer Baru');
+  assert.equal(order.customer_phone, phone);
+});
+
 test('Customer B tidak dapat mengakses riwayat pesanan Customer A', async () => {
   const response = await request(app)
     .get(`/api/orders/${customerAOrderId}/history`)

@@ -43,6 +43,7 @@ components:
       required:
         - name
         - email
+        - phone
         - password
       properties:
         name:
@@ -50,6 +51,12 @@ components:
         email:
           type: string
           format: email
+        phone:
+          type: string
+          minLength: 6
+          maxLength: 20
+          pattern: '^\+?[0-9][0-9 -]{5,19}$'
+          example: '081234567890'
         password:
           type: string
           minLength: 12
