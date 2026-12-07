@@ -316,15 +316,41 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 
-      - name: Trivy image scan (fail on fixable High/Critical)
+      - name: Trivy image scan (JSON report)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: laundry-${{ matrix.service }}:ci
           scanners: vuln,secret
-          format: table
+          format: json
+          output: trivy-${{ matrix.service }}.json
           severity: HIGH,CRITICAL
           ignore-unfixed: true
-          exit-code: '1'
+          exit-code: '0'
+
+      - name: Gate - fail on fixable High/Critical
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          f="trivy-${SERVICE}.json"
+          findings=$(jq -r '[.Results[]? | .Target as $t | .Vulnerabilities[]? | "\(.Severity) \(.VulnerabilityID) \(.PkgName) \(.InstalledVersion) -> \(.FixedVersion) (\($t))"] | unique | .[]' "$f")
+          secrets=$(jq -r '[.Results[]? | .Target as $t | .Secrets[]? | "\(.Severity) secret \(.RuleID) in \($t)"] | .[]' "$f")
+          {
+            echo "### Trivy image scan - ${SERVICE}"
+            if [ -z "$findings$secrets" ]; then echo "No fixable HIGH/CRITICAL findings."; else
+              echo '```'; printf '%s\n%s\n' "$findings" "$secrets" | sed '/^$/d'; echo '```'; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$findings$secrets" ]; then
+            printf '%s\n%s\n' "$findings" "$secrets" | sed '/^$/d' | while read -r line; do echo "::error title=Trivy ${SERVICE}::${line}"; done
+            exit 1
+          fi
+
+      - name: Upload Trivy report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-${{ matrix.service }}
+          path: trivy-${{ matrix.service }}.json
+          retention-days: 30
 
       - name: Generate SBOM (CycloneDX)
         if: always()
