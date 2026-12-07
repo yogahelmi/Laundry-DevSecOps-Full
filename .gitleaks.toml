@@ -1,0 +1,27 @@
+# Gitleaks configuration: default ruleset + documented allowlist.
+# Only disposable, test-only credentials are allowlisted, and only in the
+# exact files where they are used for CI/DAST/test databases.
+title = "Cloud Laundry gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Disposable credentials for CI service containers, DAST stack and test DB (never used in production)"
+paths = [
+  '''^\.env\.example$''',
+  '''^backend/\.env\.example$''',
+  '''^docker-compose\.test\.yml$''',
+]
+regexes = [
+  '''test_only_[a-z_]*password_123''',
+  '''integration-test-secret-only-do-not-use-in-production-2026''',
+  '''unit-test-secret-only-do-not-use-in-production-2026''',
+  '''DastOnly_[A-Za-z_]+_2026!''',
+  '''DAST_ONLY_SECRET_CHANGE_ME_2026_0123456789abcdef''',
+  '''REPLACE_WITH_[A-Z_0-9]+''',
+  '''CHANGE_THIS_[A-Z_]+''',
+  # False positive (generic-api-key) triaged 2026-12-07: ZAP scanner tuning
+  # option documented in docs/03-devsecops-pipeline.md, not a credential.
+  '''max(Scan|Rule)DurationInMins=[0-9]+''',
+]

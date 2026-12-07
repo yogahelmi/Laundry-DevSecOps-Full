@@ -1,0 +1,23 @@
+flowchart LR
+  user([Browser pengguna]) -- HTTP :80 --> fe
+  subgraph host[Docker host]
+    subgraph net_laundry[network: laundry]
+      fe[frontend<br/>Nginx unprivileged + Vue 3 SPA<br/>rate limit, CSP, security headers]
+      be[backend<br/>Node.js 22 + Express<br/>JWT, RBAC, rate limit, audit log, /metrics]
+      ids[[Suricata IDS<br/>sidecar netns frontend]]
+    end
+    subgraph net_data[network: data — internal, tanpa akses host/internet]
+      db[(MariaDB 11.4<br/>volume mariadb_data)]
+    end
+    subgraph net_mon[network: monitoring]
+      prom[Prometheus] --> am[Alertmanager] --> rcv[Receiver / Telegram]
+      promtail[Promtail] --> loki[Loki]
+      graf[Grafana :3001 localhost]
+    end
+  end
+  fe -- /api/* proxy --> be
+  be -- SQL parameterised --> db
+  prom -. "scrape /metrics" .-> be
+  promtail -. "stdout container" .-> loki
+  graf --> prom & loki
+  ids -. "eve.json" .-> promtail

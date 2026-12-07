@@ -43,3 +43,21 @@ test('rejects zero, negative, non-numeric, and excessive weight', () => {
     }).valid, false);
   }
 });
+
+const { isValidName, isValidPhone } = require('../index');
+
+test('accepts realistic names (incl. Unicode) and rejects markup payloads', () => {
+  for (const ok of ['Budi', "Siti Nur'aini", 'Dr. Andi, S.T.', 'José Müller', 'Guest Customer']) {
+    assert.equal(isValidName(ok), true, ok);
+  }
+  for (const bad of ['', '<script>alert(1);</script>', 'a"b', 'x'.repeat(101), '{{7*7}}', 'name;DROP']) {
+    assert.equal(isValidName(bad), false, bad);
+  }
+});
+
+test('accepts phone numbers and rejects non-numeric payloads', () => {
+  for (const ok of ['081234567890', '+62 812-3456-7890']) assert.equal(isValidPhone(ok), true, ok);
+  for (const bad of ['', 'customers', '../../etc/passwd', '<script>', '12345', '1'.repeat(25)]) {
+    assert.equal(isValidPhone(bad), false, bad);
+  }
+});

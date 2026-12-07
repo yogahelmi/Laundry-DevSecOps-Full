@@ -1,0 +1,31 @@
+# Network IDS overlay (Suricata).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.monitoring.yml -f docker-compose.ids.yml up -d
+#
+# Suricata shares the frontend container's network namespace, so it inspects
+# every HTTP request entering the edge (and the proxied hop to the backend)
+# on any platform, including Docker Desktop. Alerts are written as EVE JSON to
+# a volume that Promtail ships to Loki (label job="suricata").
+
+services:
+  suricata:
+    image: jasonish/suricata:7.0.7
+    restart: unless-stopped
+    network_mode: "service:frontend"
+    cap_drop: [ALL]
+    # CHOWN/SETUID/SETGID/DAC_OVERRIDE/FOWNER/SETPCAP: entrypoint fixes ownership, then drops to the "suricata" user.
+    cap_add: [NET_ADMIN, NET_RAW, SYS_NICE, CHOWN, SETUID, SETGID, DAC_OVERRIDE, FOWNER, SETPCAP]
+    security_opt:
+      - no-new-privileges:true
+    command: ["-i", "eth0", "-S", "/etc/suricata-custom/laundry.rules"]
+    volumes:
+      - ./security/suricata/laundry.rules:/etc/suricata-custom/laundry.rules:ro
+      - suricata_logs:/var/log/suricata
+    depends_on: [frontend]
+
+  promtail:
+    volumes:
+      - suricata_logs:/var/log/suricata:ro
+
+volumes:
+  suricata_logs:

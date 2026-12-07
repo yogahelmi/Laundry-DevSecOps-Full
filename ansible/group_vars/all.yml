@@ -1,0 +1,13 @@
+# Path of the repository checkout on the Docker host (contains .env).
+project_dir: "{{ playbook_dir }}/.."
+# Compose files: base app + GHCR image override.
+compose_files: "-f docker-compose.yml -f docker-compose.ghcr.yml"
+# Image tag to deploy: 'latest', 'previous' or a full commit SHA.
+image_tag: latest
+# Health check used as the deployment gate.
+health_url: http://127.0.0.1/api/health
+health_retries: 20
+health_delay: 5
+services: [backend, frontend]
+# Set false to deploy images already present on the host (offline / drills).
+pull_images: true

@@ -1,8 +1,15 @@
 name: CI - Test and Security
 
+# Shift-left pipeline: every PR / push runs tests, SAST, SCA, secrets, IaC and
+# container scanning in parallel. `security-gate` aggregates the results and is
+# the single required status check (branch protection) -> fail-fast on High/Critical.
+
 on:
   push:
     branches: [main, master]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
   pull_request:
     branches: [main, master]
   workflow_dispatch:
@@ -15,18 +22,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # ---------------------------------------------------------------- Test + SCA
   backend-tests:
     name: Backend tests and dependency audit
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
+    env:
+      DB_HOST: 127.0.0.1
+      TEST_DB_PORT: 3306
+      DB_USER: laundry_test_user
+      DB_PASSWORD: test_only_password_123
+      DB_NAME: laundry_db
+      JWT_SECRET: integration-test-secret-only-do-not-use-in-production-2026
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_DATABASE: laundry_db
+          MARIADB_USER: laundry_test_user
+          MARIADB_PASSWORD: test_only_password_123
+          MARIADB_ROOT_PASSWORD: test_only_root_password_123
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
@@ -35,51 +66,341 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run tests
+      - name: Initialize test database schema
+        run: |
+          node -e "
+          const fs = require('node:fs');
+          const mysql = require('mysql2/promise');
+          (async () => {
+            const db = await mysql.createConnection({
+              host: process.env.DB_HOST,
+              port: Number(process.env.TEST_DB_PORT),
+              user: process.env.DB_USER,
+              password: process.env.DB_PASSWORD,
+              database: process.env.DB_NAME,
+              multipleStatements: true
+            });
+            await db.query(fs.readFileSync('../database/schema.sql', 'utf8'));
+            await db.end();
+            console.log('Test database schema initialized.');
+          })().catch(e => { console.error(e); process.exit(1); });
+          "
+
+      - name: Run unit, integration and security tests
         run: npm test
 
-      - name: Dependency vulnerability audit
+      - name: SCA - npm audit (fail on High/Critical)
+        run: npm audit --audit-level=high --omit=dev
+
+  frontend-build:
+    name: Frontend build and dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: SCA - npm audit (fail on High/Critical)
         run: npm audit --audit-level=high
 
+      - name: Build production bundle
+        run: npm run build
+
+      - name: SCA - retire.js (known-vulnerable JS libraries)
+        run: npx --yes retire@5 --path . --severity high --exitwith 1
+
+  dependency-check:
+    name: SCA - OWASP Dependency-Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Notice when NVD_API_KEY is not configured
+        if: env.NVD_API_KEY == ''
+        run: echo "::notice::NVD_API_KEY secret not set - OWASP Dependency-Check skipped. npm audit + retire.js remain the SCA gate."
+
+      - name: Cache Dependency-Check database
+        if: env.NVD_API_KEY != ''
+        uses: actions/cache@v4
+        with:
+          path: ~/.dependency-check-data
+          key: dependency-check-db-${{ github.run_id }}
+          restore-keys: dependency-check-db-
+
+      - name: Run Dependency-Check (fail on CVSS >= 7)
+        if: env.NVD_API_KEY != ''
+        run: |
+          mkdir -p reports ~/.dependency-check-data
+          docker run --rm \
+            -e NVD_API_KEY \
+            -v "$PWD:/src:ro" \
+            -v "$HOME/.dependency-check-data:/usr/share/dependency-check/data" \
+            -v "$PWD/reports:/report" \
+            owasp/dependency-check:latest \
+            --scan /src/backend --scan /src/frontend \
+            --exclude "**/node_modules/**" --exclude "**/dist/**" \
+            --project "cloud-laundry" \
+            --nvdApiKey "$NVD_API_KEY" \
+            --format HTML --format JSON \
+            --failOnCVSS 7 \
+            --out /report
+
+      - name: Upload Dependency-Check report
+        if: always() && env.NVD_API_KEY != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-check-report
+          path: reports/
+          retention-days: 30
+
+  # ---------------------------------------------------------------------- SAST
   semgrep:
     name: SAST - Semgrep
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    container:
+      image: semgrep/semgrep:latest
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-
-      - name: Semgrep scan
-        uses: semgrep/semgrep-action@v1
+      - uses: actions/checkout@v4
         with:
-          config: p/javascript
+          persist-credentials: false
 
+      - name: Full scan -> SARIF report (OWASP Top 10 + custom rules)
+        run: |
+          semgrep scan \
+            --config p/owasp-top-ten \
+            --config p/nodejs \
+            --config p/javascript \
+            --config p/expressjs \
+            --config p/github-actions \
+            --config security/semgrep.yml \
+            --exclude node_modules --exclude frontend/dist \
+            --sarif --output semgrep.sarif || true
+
+      - name: Upload SARIF artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-sarif
+          path: semgrep.sarif
+          retention-days: 30
+
+      - name: Publish to GitHub code scanning
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep
+
+      - name: Gate - fail on ERROR severity findings
+        run: |
+          semgrep scan \
+            --config p/owasp-top-ten \
+            --config p/nodejs \
+            --config p/javascript \
+            --config p/expressjs \
+            --config p/github-actions \
+            --config security/semgrep.yml \
+            --exclude node_modules --exclude frontend/dist \
+            --severity ERROR --error
+
+  # ------------------------------------------------------------------- Secrets
   gitleaks:
     name: Secret scanning - Gitleaks
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout full history
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
-      - name: Scan repository for secrets
+      - name: Scan full git history for secrets
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+
+  # ----------------------------------------------------------------------- IaC
+  checkov:
+    name: IaC security - Checkov
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Checkov (Dockerfile, GitHub Actions, Ansible)
+        run: |
+          mkdir -p checkov-out
+          docker run --rm -v "$PWD:/src" -w /src bridgecrew/checkov:3.2.334 \
+            --config-file .checkov.yaml -d . \
+            --output cli --output sarif --output-file-path console,checkov-out
+
+      - name: Upload Checkov SARIF
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: checkov-sarif
+          path: checkov-out/
+          retention-days: 30
 
   filesystem-scan:
     name: Filesystem scan - Trivy
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Scan filesystem for vulnerabilities, secrets, and misconfigurations
+      - name: Trivy fs (vuln + secret + misconfig)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
           scanners: vuln,secret,misconfig
+          skip-dirs: frontend/dist
           format: table
           severity: HIGH,CRITICAL
+          ignore-unfixed: true
           exit-code: '1'
+
+  # ----------------------------------------------------------------- Container
+  container-scan:
+    name: Container scan - ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image (layer cache shared with CD)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./${{ matrix.service }}
+          build-args: APK_REFRESH=${{ github.run_id }}
+          load: true
+          push: false
+          tags: laundry-${{ matrix.service }}:ci
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+      - name: Trivy image scan (JSON report)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: laundry-${{ matrix.service }}:ci
+          scanners: vuln,secret
+          format: json
+          output: trivy-${{ matrix.service }}.json
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '0'
+
+      - name: Gate - fail on fixable High/Critical
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          f="trivy-${SERVICE}.json"
+          findings=$(jq -r '[.Results[]? | .Target as $t | .Vulnerabilities[]? | "\(.Severity) \(.VulnerabilityID) \(.PkgName) \(.InstalledVersion) -> \(.FixedVersion) (\($t))"] | unique | .[]' "$f")
+          secrets=$(jq -r '[.Results[]? | .Target as $t | .Secrets[]? | "\(.Severity) secret \(.RuleID) in \($t)"] | .[]' "$f")
+          {
+            echo "### Trivy image scan - ${SERVICE}"
+            if [ -z "$findings$secrets" ]; then echo "No fixable HIGH/CRITICAL findings."; else
+              echo '```'; printf '%s\n%s\n' "$findings" "$secrets" | sed '/^$/d'; echo '```'; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$findings$secrets" ]; then
+            printf '%s\n%s\n' "$findings" "$secrets" | sed '/^$/d' | while read -r line; do echo "::error title=Trivy ${SERVICE}::${line}"; done
+            exit 1
+          fi
+
+      - name: Upload Trivy report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-${{ matrix.service }}
+          path: trivy-${{ matrix.service }}.json
+          retention-days: 30
+
+      - name: Generate SBOM (CycloneDX)
+        if: always()
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: laundry-${{ matrix.service }}:ci
+          format: cyclonedx
+          output: sbom-${{ matrix.service }}.cdx.json
+
+      - name: Upload SBOM
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-${{ matrix.service }}
+          path: sbom-${{ matrix.service }}.cdx.json
+          retention-days: 30
+
+  # ---------------------------------------------------------------------- Gate
+  security-gate:
+    name: Security quality gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: always()
+    needs:
+      - backend-tests
+      - frontend-build
+      - dependency-check
+      - semgrep
+      - gitleaks
+      - checkov
+      - filesystem-scan
+      - container-scan
+    steps:
+      - name: Summarize and enforce
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          {
+            echo "## Security quality gate"
+            echo ""
+            echo "| Job | Result |"
+            echo "|---|---|"
+            echo "$RESULTS" | jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"'
+          } >> "$GITHUB_STEP_SUMMARY"
+          failed=$(echo "$RESULTS" | jq -r '[to_entries[] | select(.value.result != "success" and .value.result != "skipped") | .key] | join(", ")')
+          if [ -n "$failed" ]; then
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "**BLOCKED** - failed: $failed" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Security gate failed: $failed"
+            exit 1
+          fi
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "**PASSED** - all security checks green." >> "$GITHUB_STEP_SUMMARY"

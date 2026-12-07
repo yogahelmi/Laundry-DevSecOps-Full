@@ -1,0 +1,10 @@
+- name: Wait until the API answers through the edge proxy
+  # checkov:skip=CKV2_ANSIBLE_1:Health check targets the local edge on 127.0.0.1 (no TLS in the lab stack; see threat T17)
+  ansible.builtin.uri:
+    url: "{{ health_url }}"
+    status_code: 200
+    return_content: true
+  register: health
+  until: health.status == 200 and (health.json.status | default('')) == 'ok'
+  retries: "{{ health_retries }}"
+  delay: "{{ health_delay }}"

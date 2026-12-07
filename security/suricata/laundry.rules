@@ -1,0 +1,24 @@
+# Cloud Laundry custom Suricata rules (sid range 1000001-1000099).
+# Detection only (IDS). Blocking is enforced by Nginx/Express rate limits and
+# input validation; these rules give visibility into attack attempts.
+
+# --- Injection (OWASP A03) ---
+alert http any any -> $HOME_NET any (msg:"LAUNDRY SQLi UNION SELECT in URI"; flow:to_server,established; http.uri; content:"union"; nocase; content:"select"; nocase; distance:0; classtype:web-application-attack; sid:1000001; rev:1;)
+alert http any any -> $HOME_NET any (msg:"LAUNDRY SQLi tautology in URI"; flow:to_server,established; http.uri; pcre:"/['\"]\s*(or|and)\s+['\"]?\d+['\"]?\s*=\s*['\"]?\d+/i"; classtype:web-application-attack; sid:1000002; rev:1;)
+alert http any any -> $HOME_NET any (msg:"LAUNDRY SQLi tautology in request body"; flow:to_server,established; http.request_body; pcre:"/['\"]\s*(or|and)\s+['\"]?\d+['\"]?\s*=\s*['\"]?\d+/i"; classtype:web-application-attack; sid:1000003; rev:1;)
+alert http any any -> $HOME_NET any (msg:"LAUNDRY XSS script tag in URI"; flow:to_server,established; http.uri; content:"<script"; nocase; classtype:web-application-attack; sid:1000004; rev:1;)
+alert http any any -> $HOME_NET any (msg:"LAUNDRY XSS script tag in request body"; flow:to_server,established; http.request_body; content:"<script"; nocase; classtype:web-application-attack; sid:1000005; rev:1;)
+
+# --- Path traversal / sensitive files (OWASP A01/A05) ---
+alert http any any -> $HOME_NET any (msg:"LAUNDRY path traversal in raw URI"; flow:to_server,established; http.uri.raw; pcre:"/(\.\.\/|\.\.%2f|%2e%2e)/i"; classtype:web-application-attack; sid:1000010; rev:1;)
+alert http any any -> $HOME_NET any (msg:"LAUNDRY sensitive file probe (.env/.git)"; flow:to_server,established; http.uri; pcre:"/\/\.(env|git)(\/|$)/i"; classtype:attempted-recon; sid:1000011; rev:1;)
+alert http any any -> $HOME_NET any (msg:"LAUNDRY internal metrics probe from edge"; flow:to_server,established; http.uri; content:"/metrics"; startswith; classtype:attempted-recon; sid:1000012; rev:1;)
+
+# --- Reconnaissance tools ---
+alert http any any -> $HOME_NET any (msg:"LAUNDRY scanner user-agent (sqlmap/nikto/nmap/nuclei)"; flow:to_server,established; http.user_agent; pcre:"/(sqlmap|nikto|nmap|nuclei|masscan|dirbuster|gobuster)/i"; classtype:attempted-recon; sid:1000020; rev:1;)
+
+# --- Brute force (OWASP A07) ---
+alert http any any -> $HOME_NET 8080 (msg:"LAUNDRY possible login brute force (>=10 POST/min from one source)"; flow:to_server,established; http.method; content:"POST"; http.uri; content:"/api/auth/login"; threshold:type both, track by_src, count 10, seconds 60; classtype:attempted-user; sid:1000030; rev:1;)
+
+# --- Privilege escalation probing ---
+alert http any any -> $HOME_NET 8080 (msg:"LAUNDRY admin API access attempt"; flow:to_server,established; http.uri; content:"/api/admin/"; startswith; threshold:type limit, track by_src, count 1, seconds 300; classtype:policy-violation; sid:1000040; rev:1;)

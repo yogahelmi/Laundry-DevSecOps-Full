@@ -1,0 +1,23 @@
+flowchart LR
+  subgraph TB0[Trust boundary: Internet / user tidak dipercaya]
+    U([Pengguna: admin / staff / customer / attacker])
+  end
+  subgraph TB1[Trust boundary: Edge - network laundry]
+    N[P1 Nginx reverse proxy]
+    S[[Suricata IDS]]
+  end
+  subgraph TB2[Trust boundary: Aplikasi]
+    A[P2 Express API]
+  end
+  subgraph TB3[Trust boundary: Data - network internal]
+    D[(DS1 MariaDB)]
+  end
+  subgraph TB4[Trust boundary: Supply chain / CI]
+    G[GitHub Actions] --> R[(GHCR registry)]
+    NPM[(npm registry)] --> G
+  end
+  U -- "F1 HTTP request (kredensial, JWT, data order)" --> N
+  N -- "F2 proxy /api" --> A
+  A -- "F3 SQL" --> D
+  A -- "F4 log JSON" --> L[(DS2 Loki)]
+  R -- "F5 image pull" --> A

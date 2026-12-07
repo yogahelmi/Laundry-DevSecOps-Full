@@ -1,5 +1,20 @@
+# Network segmentation (least privilege):
+#   laundry : frontend <-> backend (only frontend publishes a host port)
+#   data    : backend  <-> db      (internal: no host/internet access at all)
+# The database is never reachable from the frontend container or the host.
+
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
 services:
   db:
+    <<: *hardening
     image: mariadb:11.4
     restart: unless-stopped
     environment:
@@ -16,13 +31,20 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
-    networks: [laundry]
+    mem_limit: 512m
+    pids_limit: 200
+    networks: [data]
 
   backend:
+    <<: *hardening
     build:
       context: ./backend
     image: laundry-backend:local
     restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop: [ALL]
     environment:
       PORT: 3000
       DB_HOST: db
@@ -36,6 +58,9 @@ services:
       ADMIN_NAME: ${ADMIN_NAME:-Administrator}
       ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      LOGIN_RATE_LIMIT_MAX: ${LOGIN_RATE_LIMIT_MAX:-10}
+      REGISTER_RATE_LIMIT_MAX: ${REGISTER_RATE_LIMIT_MAX:-5}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on:
       db:
         condition: service_healthy
@@ -44,18 +69,27 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    networks: [laundry]
+    mem_limit: 256m
+    pids_limit: 100
+    networks: [laundry, data]
 
   frontend:
+    <<: *hardening
     build:
       context: ./frontend
     image: laundry-frontend:local
     restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,uid=101,gid=101
+    cap_drop: [ALL]
     ports:
       - "80:8080"
     depends_on:
       backend:
         condition: service_healthy
+    mem_limit: 128m
+    pids_limit: 100
     networks: [laundry]
 
 volumes:
@@ -64,3 +98,6 @@ volumes:
 networks:
   laundry:
     driver: bridge
+  data:
+    driver: bridge
+    internal: true

@@ -1,0 +1,73 @@
+# DAST overlay used by .github/workflows/dast.yml (and locally).
+# Policy: security/zap/rules.tsv promotes high-risk alerts to FAIL. `-I` only
+# ignores WARN-level alerts, so any FAIL alert breaks the pipeline (quality gate).
+
+services:
+  # 1) Baseline (passive) scan of the public web frontend through Nginx.
+  zap:
+    image: ${ZAP_IMAGE:-ghcr.io/zaproxy/zaproxy:stable}
+    depends_on:
+      - frontend
+    working_dir: /zap/wrk
+    command:
+      - zap-baseline.py
+      - -t
+      - http://frontend:8080
+      - -c
+      - rules.tsv
+      - -m
+      - "3"
+      - -T
+      - "5"
+      - -I
+      - -r
+      - zap-report.html
+      - -J
+      - zap-report.json
+    volumes:
+      - ./artifacts:/zap/wrk:rw
+      - ./security/zap/rules.tsv:/zap/wrk/rules.tsv:ro
+    networks:
+      - laundry
+
+  # 2) Authenticated ACTIVE scan of the REST API, driven by the OpenAPI spec.
+  #    ZAP_AUTH_HEADER_VALUE is a short-lived JWT of a disposable admin account
+  #    obtained by the workflow, so protected endpoints are actually exercised.
+  zap-api:
+    image: ${ZAP_IMAGE:-ghcr.io/zaproxy/zaproxy:stable}
+    depends_on:
+      backend:
+        condition: service_healthy
+    working_dir: /zap/wrk
+    environment:
+      ZAP_AUTH_HEADER: Authorization
+      ZAP_AUTH_HEADER_VALUE: ${ZAP_AUTH_HEADER_VALUE:-}
+      ZAP_AUTH_HEADER_SITE: backend
+    command:
+      - zap-api-scan.py
+      - -t
+      - openapi.yaml
+      - -f
+      - openapi
+      - -c
+      - rules.tsv
+      - -I
+      - -T
+      - "10"
+      # Bound active-scan time (pipeline efficiency) and JVM memory (runner stability).
+      - -z
+      - >-
+        -Xmx1g
+        -config scanner.maxScanDurationInMins=12
+        -config scanner.maxRuleDurationInMins=2
+        -config scanner.threadPerHost=4
+      - -r
+      - zap-api-report.html
+      - -J
+      - zap-api-report.json
+    volumes:
+      - ./artifacts:/zap/wrk:rw
+      - ./security/zap/openapi.yaml:/zap/wrk/openapi.yaml:ro
+      - ./security/zap/rules.tsv:/zap/wrk/rules.tsv:ro
+    networks:
+      - laundry

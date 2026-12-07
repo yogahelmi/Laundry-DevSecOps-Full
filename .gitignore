@@ -6,3 +6,17 @@ npm-debug.log*
 .DS_Store
 coverage/
 .test-results/
+
+# Frontend build output
+frontend/dist/
+
+# Backup files
+*.backup
+
+# Nested extracted repository
+/Laundry-DevSecOps-Full/
+# Incident forensic evidence (may contain personal data)
+incident-evidence/
+
+# Local scan/DAST output
+artifacts/
