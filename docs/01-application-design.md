@@ -32,10 +32,10 @@ flowchart LR
   end
   fe -- /api/* proxy --> be
   be -- SQL parameterised --> db
-  prom -. scrape /metrics .-> be
-  promtail -. stdout container .-> loki
+  prom -. "scrape /metrics" .-> be
+  promtail -. "stdout container" .-> loki
   graf --> prom & loki
-  ids -. eve.json .-> promtail
+  ids -. "eve.json" .-> promtail
 ```
 
 | Komponen | Teknologi | Catatan keamanan |
@@ -55,10 +55,34 @@ erDiagram
   services ||--o{ orders : "service_id"
   orders ||--o{ order_status_history : "order_id"
   users ||--o{ order_status_history : "changed_by"
-  users { bigint id PK; varchar email UK; varchar password_hash; enum role; bool is_active }
-  customers { bigint id PK; varchar name; varchar phone; varchar email }
-  orders { varchar id PK; bigint customer_id FK; int service_id FK; decimal weight; varchar order_status; varchar payment_status }
-  order_status_history { bigint id PK; varchar order_id FK; varchar old_status; varchar new_status; bigint changed_by FK }
+  users {
+    bigint id PK
+    varchar email UK
+    varchar password_hash
+    enum role
+    bool is_active
+  }
+  customers {
+    bigint id PK
+    varchar name
+    varchar phone
+    varchar email
+  }
+  orders {
+    varchar id PK
+    bigint customer_id FK
+    int service_id FK
+    decimal weight
+    varchar order_status
+    varchar payment_status
+  }
+  order_status_history {
+    bigint id PK
+    varchar order_id FK
+    varchar old_status
+    varchar new_status
+    bigint changed_by FK
+  }
 ```
 
 ## 4. Alur utama

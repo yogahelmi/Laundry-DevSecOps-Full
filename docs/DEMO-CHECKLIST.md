@@ -52,8 +52,12 @@ docker compose exec frontend sh -c "nc -z -w2 db 3306; echo exit=$?"
 # 3.3 /metrics tidak terekspos ke publik
 curl.exe -s -o NUL -w "%{http_code}`n" http://localhost/metrics       # harapan: 404
 
-# 3.3 + 5.2 Brute force -> 401 lalu 429, memicu alert & Suricata
+# 3.3 Rate limit: serangan cepat -> 401 x6 lalu 429 (diblokir Nginx)
 1..14 | % { curl.exe -s -o NUL -w "%{http_code} " -H "Content-Type: application/json" -d '{\"email\":\"x@x.com\",\"password\":\"salahsalah\"}' http://localhost/api/auth/login }
+
+# 5.2 Alert: serangan LAMBAT (jeda 7 detik) supaya lolos rate limit Nginx dan tercatat backend.
+# Setelah total 10 login gagal dalam 5 menit -> alert BruteForceLoginSuspected + RateLimiterTriggered firing (~30 detik kemudian)
+1..8 | % { curl.exe -s -o NUL -w "%{http_code} " -H "Content-Type: application/json" -d '{\"email\":\"x@x.com\",\"password\":\"salahsalah\"}' http://localhost/api/auth/login; Start-Sleep 7 }
 
 # 3.3 Suricata: payload SQLi/XSS/traversal
 curl.exe -s "http://localhost/api/services?q=1%20UNION%20SELECT%201" -o NUL
@@ -63,7 +67,7 @@ curl.exe -s "http://localhost/.env" -o NUL
 Lalu buka:
 - Prometheus alerts: http://127.0.0.1:9090/alerts
 - Alertmanager: http://127.0.0.1:9093
-- Grafana: http://127.0.0.1:3001 → dashboard *Security Overview*, Explore: `{compose_service="backend", category="audit"} | json` dan `{job="suricata"}`
+- Grafana: http://127.0.0.1:3300 (port diatur lewat GRAFANA_PORT di .env; bawaan 3001 dicadangkan Windows di laptop ini) → dashboard *Security Overview*, Explore: `{compose_service="backend", category="audit"} | json` dan `{job="suricata"}`
 
 ### Demo rollback (5.3)
 - Windows: `.\rollback-local.ps1` (butuh image `:previous` di GHCR → minimal 2x CD sukses)

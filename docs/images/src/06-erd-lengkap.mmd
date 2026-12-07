@@ -1,0 +1,52 @@
+erDiagram
+  CUSTOMERS ||--o| USERS : "terhubung dengan"
+  CUSTOMERS ||--o{ ORDERS : "memiliki"
+  USERS ||--o{ ORDERS : "terkait dengan"
+  SERVICES ||--o{ ORDERS : "digunakan pada"
+  ORDERS ||--o{ ORDER_STATUS_HISTORY : "dicatat dalam"
+  USERS ||--o{ ORDER_STATUS_HISTORY : "diubah oleh"
+  USERS {
+    bigint id PK
+    varchar name
+    varchar email UK
+    varchar password_hash
+    enum role "admin, staff, customer"
+    boolean is_active
+    bigint customer_id FK
+    timestamp created_at
+    timestamp updated_at
+  }
+  CUSTOMERS {
+    bigint id PK
+    varchar name
+    varchar phone
+    varchar email
+    timestamp created_at
+    timestamp updated_at
+  }
+  SERVICES {
+    int id PK
+    varchar name
+    decimal price_per_kg
+    timestamp created_at
+  }
+  ORDERS {
+    varchar id PK "LND-XXXXXXXX"
+    varchar customer_name
+    bigint user_id FK
+    bigint customer_id FK
+    int service_id FK
+    decimal weight
+    decimal total_amount
+    enum order_status "Queue, Washing, Ironing, Done, Picked Up"
+    enum payment_status "Pending, Paid"
+    timestamp created_at
+  }
+  ORDER_STATUS_HISTORY {
+    bigint id PK
+    varchar order_id FK
+    varchar old_status
+    varchar new_status
+    bigint changed_by FK
+    timestamp changed_at
+  }

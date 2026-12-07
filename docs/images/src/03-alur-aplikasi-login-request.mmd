@@ -1,0 +1,19 @@
+sequenceDiagram
+  participant B as Browser
+  participant N as Nginx
+  participant A as API
+  participant D as MariaDB
+  B->>N: POST /api/auth/login
+  N->>N: limit_req auth_zone (10 r/m/IP)
+  N->>A: proxy + X-Request-Id
+  A->>A: express-rate-limit (10/15 menit/IP)
+  A->>D: SELECT user WHERE email = ?
+  A->>A: bcrypt.compare (selalu dijalankan, anti timing enumeration)
+  A-->>B: 200 JWT (HS256, exp 1h) / 401 generik
+  Note over A: audit auth.login.success / failure (email di-hash)
+  B->>N: GET /api/orders (Bearer JWT)
+  N->>A: proxy
+  A->>A: verify JWT (algorithms HS256, iss, aud)
+  A->>D: cek is_active & role terkini
+  A->>D: query sesuai role (customer = hanya miliknya)
+  A-->>B: data

@@ -41,13 +41,13 @@ groups:
   - name: security
     rules:
       - alert: BruteForceLoginSuspected
-        expr: sum(increase(auth_login_attempts_total{result="failure"}[5m])) > 10
+        expr: sum(increase(auth_login_attempts_total{result="failure"}[5m])) >= 8
         for: 0m
         labels:
           severity: critical
           category: security
         annotations:
-          summary: "Lebih dari 10 login gagal dalam 5 menit"
+          summary: "8 atau lebih login gagal dalam 5 menit"
           description: "{{ $value | humanize }} login gagal. Indikasi brute force / credential stuffing. Cari event auth.login.failure di Loki."
           runbook: "docs/05-incident-response.md#rb-03-brute-force"
 

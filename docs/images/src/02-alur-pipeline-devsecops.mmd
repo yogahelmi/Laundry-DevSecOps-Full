@@ -1,0 +1,18 @@
+flowchart LR
+  dev[Developer push / PR] --> ci
+  subgraph ci[CI - Test and Security · paralel]
+    t[backend-tests<br/>unit+integration+security tests<br/>npm audit]
+    f[frontend-build<br/>npm audit + retire.js]
+    dc[OWASP Dependency-Check<br/>CVSS ≥ 7 fail]
+    s[Semgrep SAST<br/>OWASP Top 10 + custom]
+    g[Gitleaks<br/>full history]
+    k[Checkov IaC<br/>Dockerfile, GHA, Ansible]
+    tf[Trivy fs<br/>vuln+secret+misconfig]
+    cs[Trivy image + SBOM<br/>backend, frontend]
+  end
+  ci --> gate{security-gate<br/>required check}
+  dev --> dast[DAST - ZAP<br/>baseline + API active auth]
+  gate -- main & sukses --> cd[CD<br/>scan ulang, push SHA+latest<br/>SBOM + provenance]
+  cd --> ghcr[(GHCR)]
+  ghcr --> deploy[Ansible deploy<br/>health gate + auto-rollback]
+  rb[Rollback workflow] --> ghcr

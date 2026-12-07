@@ -50,7 +50,7 @@ Counter berlabel diinisialisasi ke 0 saat startup. Tanpa ini, lonjakan pertama t
 | `BackendDown` | `up == 0` selama 1 m | critical |
 | `HighServerErrorRate` | 5xx > 5% selama 5 m | warning |
 | `HighLatencyP95` | p95 > 1 s selama 10 m | warning |
-| `BruteForceLoginSuspected` | > 10 login gagal / 5 m | critical |
+| `BruteForceLoginSuspected` | ≥ 8 login gagal / 5 m | critical |
 | `RateLimiterTriggered` | ada 429 dalam 5 m | warning |
 | `AuthorizationDeniedSpike` | > 20 × 403 / 5 m | warning |
 | `InvalidTokenSpike` | > 20 JWT invalid / 5 m | warning |
