@@ -1,0 +1,83 @@
+# Deploy a published release with an automatic rollback safety net.
+#
+#   ansible-playbook -i ansible/inventory.ini ansible/deploy.yml -e image_tag=<sha|latest>
+#
+# 1. Snapshot the image IDs that are running now (known-good).
+# 2. Pull and start the requested tag.
+# 3. Gate on the health check.
+# 4. If anything fails -> re-tag the snapshot as :rollback, restart on it,
+#    verify health again and fail the play so the incident is visible.
+- name: Deploy Cloud Laundry with automated rollback
+  hosts: laundry_hosts
+  gather_facts: false
+  vars:
+    owner: "{{ lookup('ansible.builtin.ini', 'GHCR_OWNER', type='properties', file=project_dir + '/.env') | lower }}"
+  tasks:
+    - name: Snapshot currently running image IDs
+      ansible.builtin.command:
+        cmd: "docker compose {{ compose_files }} images -q {{ item }}"
+        chdir: "{{ project_dir }}"
+      loop: "{{ services }}"
+      register: snapshot
+      changed_when: false
+      failed_when: false
+
+    - name: Remember known-good images
+      ansible.builtin.set_fact:
+        known_good: "{{ dict(services | zip(snapshot.results | map(attribute='stdout') | map('trim'))) }}"
+
+    - name: Deploy and verify
+      block:
+        - name: Pull release {{ image_tag }}
+          ansible.builtin.command:
+            cmd: "docker compose {{ compose_files }} pull {{ services | join(' ') }}"
+            chdir: "{{ project_dir }}"
+          environment:
+            IMAGE_TAG: "{{ image_tag }}"
+          when: pull_images | bool
+          changed_when: true
+
+        - name: Start release {{ image_tag }}
+          ansible.builtin.command:
+            cmd: "docker compose {{ compose_files }} up -d --no-build"
+            chdir: "{{ project_dir }}"
+          environment:
+            IMAGE_TAG: "{{ image_tag }}"
+          changed_when: true
+
+        - name: Health gate
+          ansible.builtin.include_tasks: tasks/health-check.yml
+
+        - name: Record successful deployment
+          ansible.builtin.debug:
+            msg: "Release {{ image_tag }} is healthy."
+
+      rescue:
+        - name: Abort if there is no known-good snapshot to roll back to
+          ansible.builtin.fail:
+            msg: "Deploy failed and no previous images were running; manual recovery required (docs/05-incident-response.md)."
+          when: known_good.values() | select | list | length == 0
+
+        - name: Re-tag known-good images as :rollback
+          ansible.builtin.command:
+            cmd: "docker tag {{ known_good[item] }} ghcr.io/{{ owner }}/laundry-{{ item }}:rollback"
+          loop: "{{ services }}"
+          when: known_good[item] | length > 0
+          changed_when: true
+
+        - name: Restart on known-good images
+          ansible.builtin.command:
+            cmd: "docker compose {{ compose_files }} up -d --no-build"
+            chdir: "{{ project_dir }}"
+          environment:
+            IMAGE_TAG: rollback
+          changed_when: true
+
+        - name: Verify rollback health
+          ansible.builtin.include_tasks: tasks/health-check.yml
+
+        - name: Fail loudly after successful automatic rollback
+          ansible.builtin.fail:
+            msg: >-
+              Release {{ image_tag }} failed its health gate and was AUTOMATICALLY ROLLED BACK
+              to the previous images. Open an incident (docs/05-incident-response.md).

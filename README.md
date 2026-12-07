@@ -4,13 +4,35 @@ Cloud Laundry management app with a local Docker Compose runtime and GitHub Acti
 
 ## Architecture
 
-- Frontend: Nginx serving the Vue CDN-based single-page app.
+- Frontend: Vue 3 + Vite single-page app served by unprivileged Nginx (rate limiting, CSP, security headers).
 - Backend: Node.js + Express REST API.
 - Database: MariaDB with persistent Docker volume.
-- CI: tests, Semgrep SAST, Gitleaks secret scan, npm audit, Trivy filesystem scan.
+- CI: tests, Semgrep SAST, npm audit / retire.js / OWASP Dependency-Check (SCA), Gitleaks, Checkov (IaC), Trivy filesystem + image scan with SBOM, aggregated security quality gate.
+- DAST: OWASP ZAP baseline + authenticated active API scan.
+- Operations: Prometheus/Alertmanager/Grafana, Loki/Promtail, Suricata IDS, Ansible deploy with automated rollback.
 - CD: build and publish backend/frontend images to GitHub Container Registry (GHCR). Pull and deploy the published images on the local Windows host using `deploy-local.ps1`.
 
 > GitHub-hosted runners cannot deploy to `localhost` on your Windows computer. Therefore this repository implements Continuous Delivery to GHCR and a controlled local deployment step. For fully automatic deployment to the same PC, configure a GitHub self-hosted runner on that PC and harden it appropriately.
+
+## DevSecOps documentation
+
+| Topic | Document |
+|---|---|
+| Architecture & Secure SDLC | [docs/01-application-design.md](docs/01-application-design.md) |
+| Threat model (STRIDE) | [docs/02-threat-model.md](docs/02-threat-model.md) |
+| Pipeline, quality gates, efficiency | [docs/03-devsecops-pipeline.md](docs/03-devsecops-pipeline.md) |
+| Infrastructure, container & network security | [docs/04-infrastructure-security.md](docs/04-infrastructure-security.md) |
+| Incident response SOP & rollback | [docs/05-incident-response.md](docs/05-incident-response.md) |
+| Logging, monitoring, alerting | [docs/06-observability.md](docs/06-observability.md) |
+| Rubric → evidence mapping | [docs/RUBRIK-BUKTI.md](docs/RUBRIK-BUKTI.md) |
+
+### Optional stacks
+```powershell
+# Centralized logging + metrics + alerting (Grafana http://127.0.0.1:3001)
+docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d
+# + Suricata IDS
+docker compose -f docker-compose.yml -f docker-compose.monitoring.yml -f docker-compose.ids.yml up -d
+```
 
 ## Requirements
 
@@ -45,11 +67,7 @@ Cloud Laundry management app with a local Docker Compose runtime and GitHub Acti
 
 ## API
 
-- `GET /api/health`
-- `GET /api/services`
-- `GET /api/orders`
-- `POST /api/orders` JSON: `customer_name`, `service_id`, `weight`
-- `PUT /api/orders/:id/status` JSON: `order_status`, `payment_status`
+Full specification: [security/zap/openapi.yaml](security/zap/openapi.yaml). Role matrix: [RBAC-IMPLEMENTATION.md](RBAC-IMPLEMENTATION.md).
 
 ## GitHub Actions setup
 
@@ -99,6 +117,5 @@ Do not commit `.env`, tokens, or credentials.
 ## Current scope / limitations
 
 - This is a development/demo setup, not a hardened production deployment.
-- Vue and Tailwind are loaded from public CDNs; internet access is required by the browser.
-- The included tests cover health and input validation, not full database integration.
+- Tests cover validation, RBAC, IDOR isolation, disabled accounts, rate limiting and metrics (MariaDB integration tests).
 - CD runs only after the CI workflow succeeds, then publishes container artifacts to GHCR. Local deployment is an explicit PowerShell action because a hosted GitHub runner cannot access the developer's localhost.

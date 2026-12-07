@@ -1,0 +1,85 @@
+# Each alert links to a runbook section in docs/05-incident-response.md.
+groups:
+  - name: availability
+    rules:
+      - alert: BackendDown
+        expr: up{job="laundry-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: availability
+        annotations:
+          summary: "Laundry API tidak dapat di-scrape selama >1 menit"
+          description: "Prometheus gagal menjangkau backend:3000/metrics. Kemungkinan container crash atau deploy gagal."
+          runbook: "docs/05-incident-response.md#rb-01-backend-down"
+
+      - alert: HighServerErrorRate
+        expr: |
+          sum(rate(http_requests_total{job="laundry-backend",status=~"5.."}[5m]))
+            / clamp_min(sum(rate(http_requests_total{job="laundry-backend"}[5m])), 0.001) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          category: availability
+        annotations:
+          summary: "Rasio error 5xx > 5% selama 5 menit"
+          description: "Rasio saat ini {{ $value | humanizePercentage }}. Periksa log backend dan koneksi database."
+          runbook: "docs/05-incident-response.md#rb-02-error-rate"
+
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="laundry-backend"}[5m]))) > 1
+        for: 10m
+        labels:
+          severity: warning
+          category: performance
+        annotations:
+          summary: "Latensi p95 API > 1 detik"
+          description: "p95 saat ini {{ $value | humanizeDuration }}."
+          runbook: "docs/05-incident-response.md#rb-02-error-rate"
+
+  - name: security
+    rules:
+      - alert: BruteForceLoginSuspected
+        expr: sum(increase(auth_login_attempts_total{result="failure"}[5m])) > 10
+        for: 0m
+        labels:
+          severity: critical
+          category: security
+        annotations:
+          summary: "Lebih dari 10 login gagal dalam 5 menit"
+          description: "{{ $value | humanize }} login gagal. Indikasi brute force / credential stuffing. Cari event auth.login.failure di Loki."
+          runbook: "docs/05-incident-response.md#rb-03-brute-force"
+
+      - alert: RateLimiterTriggered
+        expr: sum(increase(rate_limited_total[5m])) > 0
+        for: 0m
+        labels:
+          severity: warning
+          category: security
+        annotations:
+          summary: "Rate limiter API memblokir request"
+          description: "{{ $value | humanize }} request diblokir dalam 5 menit terakhir."
+          runbook: "docs/05-incident-response.md#rb-03-brute-force"
+
+      - alert: AuthorizationDeniedSpike
+        expr: sum(increase(authz_denied_total[5m])) > 20
+        for: 0m
+        labels:
+          severity: warning
+          category: security
+        annotations:
+          summary: "Lonjakan request ditolak RBAC (HTTP 403)"
+          description: "{{ $value | humanize }} akses ditolak dalam 5 menit. Indikasi privilege escalation / IDOR probing."
+          runbook: "docs/05-incident-response.md#rb-04-authz-probing"
+
+      - alert: InvalidTokenSpike
+        expr: sum(increase(auth_token_failures_total{reason="invalid_token"}[5m])) > 20
+        for: 0m
+        labels:
+          severity: warning
+          category: security
+        annotations:
+          summary: "Lonjakan JWT tidak valid"
+          description: "Indikasi token forgery/replay atau JWT_SECRET berubah. {{ $value | humanize }} token ditolak dalam 5 menit."
+          runbook: "docs/05-incident-response.md#rb-05-token-compromise"

@@ -1,0 +1,15 @@
+# Checkov configuration used by .github/workflows/ci.yml (and locally:
+#   docker run --rm -v "$PWD:/src" -w /src bridgecrew/checkov:3.2.334 --config-file .checkov.yaml -d .)
+framework:
+  - dockerfile
+  - github_actions
+  - ansible
+skip-path:
+  - Laundry-DevSecOps-Full   # stale nested copy, git-ignored
+  - node_modules
+  - frontend/dist
+  - .*\.backup$             # git-ignored local backups
+compact: true
+quiet: true
+# Documented exceptions (risk accepted) - keep this list short and justified.
+skip-check: []

@@ -1,0 +1,47 @@
+# Manual rollback to a known-good release (used by the incident runbook).
+#
+#   ansible-playbook -i ansible/inventory.ini ansible/rollback.yml               # -> 'previous'
+#   ansible-playbook -i ansible/inventory.ini ansible/rollback.yml -e image_tag=<sha>
+#
+# Pair with the GitHub workflow "Rollback - Restore Previous Image", which
+# re-points :latest in the registry so future deploys stay on the good release.
+- name: Roll back Cloud Laundry
+  hosts: laundry_hosts
+  gather_facts: false
+  vars:
+    image_tag: previous
+  tasks:
+    - name: Refuse unexpected tag formats
+      ansible.builtin.assert:
+        that: image_tag in ['previous', 'latest'] or image_tag is match('^[0-9a-f]{40}$')
+        fail_msg: "image_tag must be previous, latest or a 40-char commit SHA"
+
+    - name: Pull rollback target {{ image_tag }}
+      ansible.builtin.command:
+        cmd: "docker compose {{ compose_files }} pull {{ services | join(' ') }}"
+        chdir: "{{ project_dir }}"
+      environment:
+        IMAGE_TAG: "{{ image_tag }}"
+      changed_when: true
+
+    - name: Restart services on {{ image_tag }}
+      ansible.builtin.command:
+        cmd: "docker compose {{ compose_files }} up -d --no-build"
+        chdir: "{{ project_dir }}"
+      environment:
+        IMAGE_TAG: "{{ image_tag }}"
+      changed_when: true
+
+    - name: Verify health after rollback
+      ansible.builtin.include_tasks: tasks/health-check.yml
+
+    - name: Show running images
+      ansible.builtin.command:
+        cmd: "docker compose {{ compose_files }} images"
+        chdir: "{{ project_dir }}"
+      register: running
+      changed_when: false
+
+    - name: Rollback result
+      ansible.builtin.debug:
+        var: running.stdout_lines

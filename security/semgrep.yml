@@ -1,10 +1,74 @@
+# Project-specific Semgrep rules for the Cloud Laundry API.
+# Run together with the registry rulesets (p/owasp-top-ten, p/nodejs, ...)
+# in .github/workflows/ci.yml. Severity ERROR breaks the build.
 rules:
-  - id: no-hardcoded-password-assignment
-    message: Avoid hardcoded passwords; use environment variables or a secret manager.
+  - id: laundry-sql-injection-template-literal
+    message: >-
+      SQL query built with string interpolation. Use parameterised queries
+      (pool.query('... WHERE id = ?', [id])) to prevent SQL injection (OWASP A03).
     severity: ERROR
     languages: [javascript]
-    pattern: |
-      const $VAR = "..."
+    metadata: { owasp: "A03:2021 - Injection", cwe: "CWE-89" }
+    pattern-either:
+      - pattern: '$DB.query(`...${$X}...`, ...)'
+      - pattern: '$DB.query("..." + $X, ...)'
+      - pattern: '$DB.execute(`...${$X}...`, ...)'
+      - pattern: '$DB.execute("..." + $X, ...)'
+
+  - id: laundry-jwt-verify-without-algorithms
+    message: >-
+      jwt.verify() without an explicit `algorithms` allow-list. Pin the
+      algorithm (e.g. ['HS256']) to prevent algorithm-confusion attacks (OWASP A02/A07).
+    severity: ERROR
+    languages: [javascript]
+    metadata: { owasp: "A07:2021 - Identification and Authentication Failures", cwe: "CWE-347" }
+    patterns:
+      - pattern: 'jwt.verify($TOKEN, $SECRET, ...)'
+      - pattern-not: 'jwt.verify($TOKEN, $SECRET, {..., algorithms: $ALG, ...}, ...)'
+
+  - id: laundry-hardcoded-jwt-secret
+    message: JWT signed/verified with a hardcoded secret. Load it from process.env / a secret manager.
+    severity: ERROR
+    languages: [javascript]
+    metadata: { owasp: "A02:2021 - Cryptographic Failures", cwe: "CWE-798" }
+    pattern-either:
+      - pattern: 'jwt.sign($PAYLOAD, "...", ...)'
+      - pattern: 'jwt.verify($TOKEN, "...", ...)'
     paths:
-      include:
-        - backend/**
+      exclude: ["**/tests/**"]
+
+  - id: laundry-admin-route-without-rbac
+    message: >-
+      /api/admin route registered without authenticateToken + authorizeRoles('admin')
+      (OWASP A01 Broken Access Control).
+    severity: ERROR
+    languages: [javascript]
+    metadata: { owasp: "A01:2021 - Broken Access Control", cwe: "CWE-862" }
+    patterns:
+      - pattern: 'app.$METHOD($PATH, ...)'
+      - metavariable-regex:
+          metavariable: $PATH
+          regex: ^['"`]/api/admin
+      - pattern-not: 'app.$METHOD($PATH, authenticateToken, authorizeRoles(''admin'', ...), ...)'
+
+  - id: laundry-sensitive-data-in-logs
+    message: Password, token or hash written to logs (OWASP A09). Log identifiers only.
+    severity: ERROR
+    languages: [javascript]
+    metadata: { owasp: "A09:2021 - Security Logging and Monitoring Failures", cwe: "CWE-532" }
+    pattern-either:
+      - pattern: 'console.$F(..., $O.password, ...)'
+      - pattern: 'console.$F(..., $O.password_hash, ...)'
+      - pattern: 'console.$F(..., $O.access_token, ...)'
+      - pattern: '$LOG.$F($EV, {..., password: $V, ...})'
+      - pattern: 'audit($EV, $REQ, {..., password: $V, ...})'
+
+  - id: laundry-error-details-leak
+    message: Raw error object/message returned to the client. Return a generic message and log the details server-side (OWASP A05).
+    severity: WARNING
+    languages: [javascript]
+    metadata: { owasp: "A05:2021 - Security Misconfiguration", cwe: "CWE-209" }
+    pattern-either:
+      - pattern: '$RES.status(...).json({..., error: $ERR.message, ...})'
+      - pattern: '$RES.json({..., error: $ERR.message, ...})'
+      - pattern: '$RES.send($ERR.stack)'

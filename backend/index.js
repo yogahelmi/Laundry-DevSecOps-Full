@@ -5,17 +5,46 @@ const dotenv = require('dotenv');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { nanoid } = require('nanoid');
+const rateLimit = require('express-rate-limit');
+const { logger, audit } = require('./lib/logger');
+const metrics = require('./lib/metrics');
 
 dotenv.config();
 
 const app = express();
 app.disable('x-powered-by');
+// Backend only receives traffic through the Nginx reverse proxy (one hop).
+app.set('trust proxy', 1);
+app.use(metrics.httpMiddleware);
+app.use(logger.requestMiddleware);
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
 app.use(cors({
   origin: process.env.CORS_ORIGIN || 'http://localhost',
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(express.json({ limit: '20kb' }));
+
+// Brute-force protection for authentication endpoints (OWASP A07).
+function buildLimiter(name, windowMs, max) {
+  return rateLimit({
+    windowMs,
+    limit: max,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    handler: (req, res) => {
+      metrics.rateLimited.inc({ limiter: name });
+      audit('security.rate_limited', req, { limiter: name });
+      res.status(429).json({ success: false, error: 'Terlalu banyak percobaan. Coba lagi nanti.' });
+    }
+  });
+}
+const loginLimiter = buildLimiter('login', 15 * 60 * 1000, Number(process.env.LOGIN_RATE_LIMIT_MAX || 10));
+const registerLimiter = buildLimiter('register', 60 * 60 * 1000, Number(process.env.REGISTER_RATE_LIMIT_MAX || 5));
 
 const pool = mysql.createPool({
   host: process.env.DB_HOST || '127.0.0.1',
@@ -32,13 +61,15 @@ const ORDER_STATUSES = ['Queue', 'Washing', 'Ironing', 'Done', 'Picked Up'];
 const PAYMENT_STATUSES = ['Pending', 'Paid'];
 const ROLES = ['admin', 'staff', 'customer'];
 const BCRYPT_ROUNDS = 12;
+// Hash of a random value; used to equalise login timing for unknown accounts.
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync(require('node:crypto').randomBytes(16).toString('hex'), BCRYPT_ROUNDS);
 
 function validateNewOrder(body = {}) {
   const customerName = typeof body.customer_name === 'string' ? body.customer_name.trim() : '';
   const serviceId = Number(body.service_id);
   const weight = Number(body.weight);
-  if (!customerName || customerName.length > 100) {
-    return { valid: false, error: 'Nama pelanggan wajib diisi (maksimal 100 karakter).' };
+  if (!customerName || !isValidName(customerName)) {
+    return { valid: false, error: 'Nama pelanggan wajib diisi (maksimal 100 karakter, tanpa karakter khusus).' };
   }
   if (!Number.isInteger(serviceId) || serviceId <= 0) {
     return { valid: false, error: 'ID layanan tidak valid.' };
@@ -47,6 +78,20 @@ function validateNewOrder(body = {}) {
     return { valid: false, error: 'Berat harus lebih dari 0 dan maksimal 100 kg.' };
   }
   return { valid: true, value: { customerName, serviceId, weight } };
+}
+
+// Allow-list validation (defence in depth against stored XSS / injection payloads,
+// found by the ZAP API active scan: rule 40014). Names: letters incl. Unicode,
+// digits, space and . , ' - only. Phones: optional +, digits, spaces, dashes.
+const NAME_PATTERN = /^[\p{L}\p{M}0-9 .,'-]{1,100}$/u;
+const PHONE_PATTERN = /^\+?[0-9][0-9 -]{5,19}$/;
+
+function isValidName(name) {
+  return typeof name === 'string' && NAME_PATTERN.test(name);
+}
+
+function isValidPhone(phone) {
+  return typeof phone === 'string' && PHONE_PATTERN.test(phone);
 }
 
 function normalizeEmail(email) {
@@ -63,7 +108,7 @@ function signAccessToken(user) {
   return jwt.sign(
     { role: user.role, email: user.email },
     secret,
-    { subject: String(user.id), expiresIn: process.env.JWT_EXPIRES_IN || '1h', issuer: 'cloud-laundry', audience: 'cloud-laundry-client' }
+    { algorithm: 'HS256', subject: String(user.id), expiresIn: process.env.JWT_EXPIRES_IN || '1h', issuer: 'cloud-laundry', audience: 'cloud-laundry-client' }
   );
 }
 
@@ -71,20 +116,25 @@ async function authenticateToken(req, res, next) {
   const header = req.headers.authorization || '';
   const [scheme, token] = header.split(' ');
   if (scheme !== 'Bearer' || !token) {
+    metrics.authFailures.inc({ reason: 'missing_token' });
     return res.status(401).json({ success: false, error: 'Token autentikasi diperlukan.' });
   }
   try {
     const claims = jwt.verify(token, process.env.JWT_SECRET, {
-      issuer: 'cloud-laundry', audience: 'cloud-laundry-client'
+      algorithms: ['HS256'], issuer: 'cloud-laundry', audience: 'cloud-laundry-client'
     });
     // Re-check account status and current role on every protected request.
     const [rows] = await pool.query('SELECT id, name, email, role, is_active FROM users WHERE id = ? LIMIT 1', [claims.sub]);
     if (!rows[0] || !rows[0].is_active) {
+      metrics.authFailures.inc({ reason: 'inactive_account' });
+      audit('auth.token.rejected', req, { reason: 'inactive_account', user_id: claims.sub });
       return res.status(401).json({ success: false, error: 'Akun tidak aktif atau tidak ditemukan.' });
     }
     req.user = { ...claims, role: rows[0].role, email: rows[0].email, name: rows[0].name };
     return next();
   } catch (_err) {
+    metrics.authFailures.inc({ reason: 'invalid_token' });
+    audit('auth.token.rejected', req, { reason: 'invalid_token' });
     return res.status(401).json({ success: false, error: 'Token tidak valid atau sesi tidak dapat diverifikasi.' });
   }
 }
@@ -92,6 +142,8 @@ async function authenticateToken(req, res, next) {
 function authorizeRoles(...allowedRoles) {
   return (req, res, next) => {
     if (!req.user || !allowedRoles.includes(req.user.role)) {
+      metrics.authzDenied.inc({ role: req.user?.role || 'anonymous' });
+      audit('authz.denied', req, { required_roles: allowedRoles });
       return res.status(403).json({ success: false, error: 'Anda tidak memiliki izin untuk melakukan tindakan ini.' });
     }
     return next();
@@ -165,7 +217,7 @@ async function bootstrapAdmin() {
   }
   const [existing] = await pool.query('SELECT id FROM users WHERE email = ? LIMIT 1', [email]);
   if (existing.length) {
-    console.log('Bootstrap admin already exists; no account changes made.');
+    logger.info('bootstrap.admin_exists');
     return;
   }
   const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
@@ -173,19 +225,23 @@ async function bootstrapAdmin() {
     'INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)',
     [name, email, passwordHash, 'admin']
   );
-  console.log('Initial administrator account created from environment configuration.');
+  logger.info('bootstrap.admin_created');
 }
 
 app.get('/api/health', (_req, res) => {
   res.json({ success: true, status: 'ok', service: 'laundry-api' });
 });
 
+// Prometheus scrape endpoint. Not under /api, so Nginx never exposes it publicly;
+// only services on the internal Docker network (Prometheus) can reach it.
+app.get('/metrics', metrics.handler);
+
 // Public customer registration. Staff/admin accounts are provisioned by administrators.
-app.post('/api/auth/register', async (req, res) => {
+app.post('/api/auth/register', registerLimiter, async (req, res) => {
   const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
   const email = normalizeEmail(req.body?.email);
   const password = req.body?.password;
-  if (!name || name.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !validatePassword(password)) {
+  if (!isValidName(name) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !validatePassword(password)) {
     return res.status(400).json({ success: false, error: 'Nama, email valid, dan password minimal 12 karakter wajib diisi.' });
   }
   try {
@@ -202,6 +258,7 @@ app.post('/api/auth/register', async (req, res) => {
         [name, email, passwordHash, 'customer', customerResult.insertId]
       );
       await connection.commit();
+      audit('auth.register.success', req, { user_id: result.insertId });
       return res.status(201).json({ success: true, message: 'Registrasi berhasil. Silakan login.', user_id: result.insertId });
     } catch (transactionError) {
       await connection.rollback();
@@ -213,12 +270,12 @@ app.post('/api/auth/register', async (req, res) => {
     if (err.code === 'ER_DUP_ENTRY') {
       return res.status(409).json({ success: false, error: 'Email sudah terdaftar.' });
     }
-    console.error('POST /api/auth/register failed:', err.message);
+    logger.error('request.failed', { context: 'POST /api/auth/register failed:', message: err.message });
     return res.status(503).json({ success: false, error: 'Registrasi sementara tidak tersedia.' });
   }
 });
 
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', loginLimiter, async (req, res) => {
   const email = normalizeEmail(req.body?.email);
   const password = req.body?.password;
   if (!email || typeof password !== 'string' || password.length > 72) {
@@ -230,10 +287,16 @@ app.post('/api/auth/login', async (req, res) => {
       [email]
     );
     const user = rows[0];
-    const passwordMatches = user ? await bcrypt.compare(password, user.password_hash) : false;
+    // Always run bcrypt so response time does not reveal whether the email exists.
+    const passwordMatches = await bcrypt.compare(password, user ? user.password_hash : DUMMY_PASSWORD_HASH) && Boolean(user);
     if (!user || !passwordMatches || !user.is_active) {
+      const reason = !user ? 'unknown_user' : (!passwordMatches ? 'bad_password' : 'inactive_account');
+      metrics.loginAttempts.inc({ result: 'failure' });
+      audit('auth.login.failure', req, { reason, email_hash: logger.hashIdentifier(email) });
       return res.status(401).json({ success: false, error: 'Email atau password salah.' });
     }
+    metrics.loginAttempts.inc({ result: 'success' });
+    audit('auth.login.success', req, { user_id: user.id, role: user.role });
     const accessToken = signAccessToken(user);
     return res.json({
       success: true,
@@ -243,7 +306,7 @@ app.post('/api/auth/login', async (req, res) => {
       user: { id: user.id, name: user.name, email: user.email, role: user.role }
     });
   } catch (err) {
-    console.error('POST /api/auth/login failed:', err.message);
+    logger.error('request.failed', { context: 'POST /api/auth/login failed:', message: err.message });
     return res.status(503).json({ success: false, error: 'Login sementara tidak tersedia.' });
   }
 });
@@ -260,7 +323,7 @@ app.get('/api/auth/me', authenticateToken, async (req, res) => {
     const { is_active: _active, ...user } = rows[0];
     return res.json({ success: true, user });
   } catch (err) {
-    console.error('GET /api/auth/me failed:', err.message);
+    logger.error('request.failed', { context: 'GET /api/auth/me failed:', message: err.message });
     return res.status(503).json({ success: false, error: 'Profil sementara tidak tersedia.' });
   }
 });
@@ -271,7 +334,7 @@ app.get('/api/services', authenticateToken, async (_req, res) => {
     const [rows] = await pool.query('SELECT * FROM services ORDER BY id');
     res.json({ success: true, data: rows });
   } catch (err) {
-    console.error('GET /api/services failed:', err.message);
+    logger.error('request.failed', { context: 'GET /api/services failed:', message: err.message });
     res.status(503).json({ success: false, error: 'Layanan sementara tidak tersedia.' });
   }
 });
@@ -282,7 +345,7 @@ app.get('/api/admin/users', authenticateToken, authorizeRoles('admin'), async (_
     const [rows] = await pool.query('SELECT id, name, email, role, is_active, created_at FROM users ORDER BY created_at DESC');
     res.json({ success: true, data: rows });
   } catch (err) {
-    console.error('GET /api/admin/users failed:', err.message);
+    logger.error('request.failed', { context: 'GET /api/admin/users failed:', message: err.message });
     res.status(503).json({ success: false, error: 'Data pengguna sementara tidak tersedia.' });
   }
 });
@@ -292,7 +355,7 @@ app.post('/api/admin/users', authenticateToken, authorizeRoles('admin'), async (
   const email = normalizeEmail(req.body?.email);
   const password = req.body?.password;
   const role = typeof req.body?.role === 'string' ? req.body.role.toLowerCase() : '';
-  if (!name || name.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !validatePassword(password) || !['staff', 'customer'].includes(role)) {
+  if (!isValidName(name) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !validatePassword(password) || !['staff', 'customer'].includes(role)) {
     return res.status(400).json({ success: false, error: 'Nama, email valid, password 12-72 karakter, dan role staff/customer wajib diisi.' });
   }
   try {
@@ -309,6 +372,7 @@ app.post('/api/admin/users', authenticateToken, authorizeRoles('admin'), async (
           [name,email,hash,role,customerResult.insertId]
         );
         await connection.commit();
+        audit('admin.user.created', req, { target_user_id: result.insertId, target_role: role });
         return res.status(201).json({ success: true, user_id: result.insertId, customer_id: customerResult.insertId });
       } catch (transactionError) {
         await connection.rollback();
@@ -318,10 +382,11 @@ app.post('/api/admin/users', authenticateToken, authorizeRoles('admin'), async (
       }
     }
     const [result] = await pool.query('INSERT INTO users (name,email,password_hash,role) VALUES (?,?,?,?)', [name,email,hash,role]);
+    audit('admin.user.created', req, { target_user_id: result.insertId, target_role: role });
     return res.status(201).json({ success: true, user_id: result.insertId });
   } catch (err) {
     if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ success: false, error: 'Email sudah terdaftar.' });
-    console.error('POST /api/admin/users failed:', err.message);
+    logger.error('request.failed', { context: 'POST /api/admin/users failed:', message: err.message });
     return res.status(503).json({ success: false, error: 'Pengguna gagal dibuat.' });
   }
 });
@@ -333,9 +398,10 @@ app.patch('/api/admin/users/:id/active', authenticateToken, authorizeRoles('admi
   try {
     const [result] = await pool.query('UPDATE users SET is_active = ? WHERE id = ?', [active, req.params.id]);
     if (!result.affectedRows) return res.status(404).json({ success: false, error: 'Pengguna tidak ditemukan.' });
+    audit('admin.user.status_changed', req, { target_user_id: req.params.id, is_active: active });
     res.json({ success: true });
   } catch (err) {
-    console.error('PATCH /api/admin/users/:id/active failed:', err.message);
+    logger.error('request.failed', { context: 'PATCH /api/admin/users/:id/active failed:', message: err.message });
     res.status(503).json({ success: false, error: 'Status pengguna gagal diperbarui.' });
   }
 });
@@ -355,7 +421,7 @@ app.get('/api/customers', authenticateToken, authorizeRoles('admin', 'staff'), a
     );
     return res.json({ success: true, data: rows });
   } catch (err) {
-    console.error('GET /api/customers failed:', err.message);
+    logger.error('request.failed', { context: 'GET /api/customers failed:', message: err.message });
     return res.status(503).json({ success: false, error: 'Pencarian customer gagal.' });
   }
 });
@@ -369,7 +435,7 @@ app.get('/api/customers/all', authenticateToken, authorizeRoles('admin', 'staff'
     );
     return res.json({ success: true, data: rows });
   } catch (err) {
-    console.error('GET /api/customers/all failed:', err.message);
+    logger.error('request.failed', { context: 'GET /api/customers/all failed:', message: err.message });
     return res.status(503).json({ success: false, error: 'Data customer gagal dimuat.' });
   }
 });
@@ -378,14 +444,14 @@ app.post('/api/customers', authenticateToken, authorizeRoles('admin', 'staff'), 
   const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
   const phone = typeof req.body?.phone === 'string' ? req.body.phone.trim() : '';
   const email = typeof req.body?.email === 'string' && req.body.email.trim() ? normalizeEmail(req.body.email) : null;
-  if (!name || name.length > 100 || !phone || phone.length > 30 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+  if (!isValidName(name) || !isValidPhone(phone) || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
     return res.status(400).json({ success: false, error: 'Nama dan nomor HP wajib diisi; email harus valid jika diberikan.' });
   }
   try {
     const [result] = await pool.query('INSERT INTO customers (name, phone, email) VALUES (?, ?, ?)', [name, phone, email]);
     return res.status(201).json({ success: true, customer_id: result.insertId });
   } catch (err) {
-    console.error('POST /api/customers failed:', err.message);
+    logger.error('request.failed', { context: 'POST /api/customers failed:', message: err.message });
     return res.status(503).json({ success: false, error: 'Customer gagal dibuat.' });
   }
 });
@@ -395,7 +461,7 @@ app.put('/api/customers/:id', authenticateToken, authorizeRoles('admin', 'staff'
   const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
   const phone = typeof req.body?.phone === 'string' ? req.body.phone.trim() : '';
   const email = typeof req.body?.email === 'string' && req.body.email.trim() ? normalizeEmail(req.body.email) : null;
-  if (!name || name.length > 100 || !phone || phone.length > 30 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+  if (!isValidName(name) || !isValidPhone(phone) || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
     return res.status(400).json({ success: false, error: 'Nama dan nomor HP wajib diisi; email harus valid jika diberikan.' });
   }
   try {
@@ -405,7 +471,7 @@ app.put('/api/customers/:id', authenticateToken, authorizeRoles('admin', 'staff'
     return res.json({ success: true });
   } catch (err) {
     if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ success: false, error: 'Email sudah digunakan akun lain.' });
-    console.error('PUT /api/customers/:id failed:', err.message);
+    logger.error('request.failed', { context: 'PUT /api/customers/:id failed:', message: err.message });
     return res.status(503).json({ success: false, error: 'Data customer gagal diperbarui.' });
   }
 });
@@ -416,34 +482,36 @@ app.delete('/api/customers/:id', authenticateToken, authorizeRoles('admin'), asy
     if (linked.length) return res.status(409).json({ success: false, error: 'Customer masih terhubung ke akun. Nonaktifkan akun atau putuskan relasi terlebih dahulu.' });
     const [result] = await pool.query('DELETE FROM customers WHERE id = ?', [req.params.id]);
     if (!result.affectedRows) return res.status(404).json({ success: false, error: 'Customer tidak ditemukan.' });
+    audit('customer.deleted', req, { customer_id: req.params.id });
     return res.json({ success: true });
   } catch (err) {
-    console.error('DELETE /api/customers/:id failed:', err.message);
+    logger.error('request.failed', { context: 'DELETE /api/customers/:id failed:', message: err.message });
     return res.status(503).json({ success: false, error: 'Customer gagal dihapus.' });
   }
 });
 
-// Admin has full access; Staff has operational access; Customer can only read own linked orders.
-app.get('/api/orders', authenticateToken, async (req, res) => {
-  try {
-    const base = `SELECT o.*, COALESCE(c.name, o.customer_name) AS customer_name,
+// Static SQL only; user-controlled values are always bound with ? placeholders.
+const ORDERS_BASE_QUERY = `SELECT o.*, COALESCE(c.name, o.customer_name) AS customer_name,
                          c.phone AS customer_phone, s.name AS service_name
                   FROM orders o
                   JOIN services s ON o.service_id = s.id
                   LEFT JOIN customers c ON c.id = o.customer_id`;
+const ORDERS_ALL_QUERY = `${ORDERS_BASE_QUERY} ORDER BY o.created_at DESC`;
+const ORDERS_OWN_QUERY = `${ORDERS_BASE_QUERY} LEFT JOIN users u ON u.customer_id = o.customer_id
+         WHERE u.id = ? OR o.user_id = ? ORDER BY o.created_at DESC`;
+
+// Admin has full access; Staff has operational access; Customer can only read own linked orders.
+app.get('/api/orders', authenticateToken, async (req, res) => {
+  try {
     let rows;
     if (req.user.role === 'admin' || req.user.role === 'staff') {
-      [rows] = await pool.query(`${base} ORDER BY o.created_at DESC`);
+      [rows] = await pool.query(ORDERS_ALL_QUERY);
     } else {
-      [rows] = await pool.query(
-        `${base} LEFT JOIN users u ON u.customer_id = o.customer_id
-         WHERE u.id = ? OR o.user_id = ? ORDER BY o.created_at DESC`,
-        [req.user.sub, req.user.sub]
-      );
+      [rows] = await pool.query(ORDERS_OWN_QUERY, [req.user.sub, req.user.sub]);
     }
     return res.json({ success: true, data: rows });
   } catch (err) {
-    console.error('GET /api/orders failed:', err.message);
+    logger.error('request.failed', { context: 'GET /api/orders failed:', message: err.message });
     return res.status(503).json({ success: false, error: 'Pesanan sementara tidak tersedia.' });
   }
 });
@@ -463,7 +531,7 @@ app.get('/api/orders/:id/history', authenticateToken, async (req, res) => {
     );
     return res.json({ success: true, data: rows });
   } catch (err) {
-    console.error('GET order history failed:', err.message);
+    logger.error('request.failed', { context: 'GET order history failed:', message: err.message });
     return res.status(503).json({ success: false, error: 'Riwayat status gagal dimuat.' });
   }
 });
@@ -479,6 +547,9 @@ app.post('/api/orders', authenticateToken, authorizeRoles('admin', 'staff'), asy
   }
   if (customerId === null && (!customerName || !customerPhone)) {
     return res.status(400).json({ success: false, error: 'Pilih customer atau isi nama dan nomor HP customer baru.' });
+  }
+  if (customerId === null && !isValidPhone(customerPhone)) {
+    return res.status(400).json({ success: false, error: 'Nomor HP tidak valid.' });
   }
   const connection = await pool.getConnection();
   try {
@@ -516,7 +587,7 @@ app.post('/api/orders', authenticateToken, authorizeRoles('admin', 'staff'), asy
     return res.status(201).json({ success: true, order_id: orderId, customer_id: resolvedCustomerId });
   } catch (err) {
     await connection.rollback();
-    console.error('POST /api/orders failed:', err.message);
+    logger.error('request.failed', { context: 'POST /api/orders failed:', message: err.message });
     return res.status(503).json({ success: false, error: 'Pesanan gagal disimpan.' });
   } finally {
     connection.release();
@@ -543,16 +614,17 @@ app.put('/api/orders/:id/status', authenticateToken, authorizeRoles('admin', 'st
       );
     }
     await connection.commit();
+    audit('order.status_changed', req, { order_id: id, old_status: oldStatus, new_status: orderStatus, payment_status: paymentStatus });
     return res.json({ success: true });
   } catch (err) {
     await connection.rollback();
-    console.error('PUT /api/orders/:id/status failed:', err.message);
+    logger.error('request.failed', { context: 'PUT /api/orders/:id/status failed:', message: err.message });
     return res.status(503).json({ success: false, error: 'Status pesanan gagal diperbarui.' });
   } finally { connection.release(); }
 });
 
 app.use((err, _req, res, _next) => {
-  console.error('Unhandled request error:', err.message);
+  logger.error('request.unhandled_error', { message: err.message, path: _req.path });
   res.status(400).json({ success: false, error: 'Request tidak valid.' });
 });
 
@@ -563,17 +635,17 @@ async function startServer() {
   await ensureUsersTable();
   await bootstrapAdmin();
   const port = Number(process.env.PORT || 3000);
-  app.listen(port, '0.0.0.0', () => console.log(`Laundry API listening on port ${port}`));
+  app.listen(port, '0.0.0.0', () => logger.info('server.started', { port }));
 }
 
 if (require.main === module) {
   startServer().catch((err) => {
-    console.error('Backend startup failed:', err.message);
+    logger.error('server.startup_failed', { message: err.message });
     process.exit(1);
   });
 }
 
 module.exports = {
-  app, pool, validateNewOrder, normalizeEmail, validatePassword,
+  app, pool, validateNewOrder, normalizeEmail, validatePassword, isValidName, isValidPhone,
   authenticateToken, authorizeRoles, ensureUsersTable, bootstrapAdmin
 };

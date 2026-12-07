@@ -15,3 +15,8 @@ frontend/dist/
 
 # Nested extracted repository
 /Laundry-DevSecOps-Full/
+# Incident forensic evidence (may contain personal data)
+incident-evidence/
+
+# Local scan/DAST output
+artifacts/

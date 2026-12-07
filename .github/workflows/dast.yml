@@ -1,10 +1,18 @@
-name: DAST - OWASP ZAP Baseline
+name: DAST - OWASP ZAP
+
+# Deploys a disposable staging stack and runs:
+#   1) ZAP baseline (passive) against the frontend through Nginx
+#   2) ZAP API scan (ACTIVE, authenticated) driven by security/zap/openapi.yaml
+# Alerts marked FAIL in security/zap/rules.tsv fail the job (quality gate).
 
 on:
   pull_request:
     branches: [main]
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
   workflow_dispatch:
 
 permissions:
@@ -14,13 +22,15 @@ concurrency:
   group: dast-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-jobs:
-  zap-baseline:
-    name: Deploy test stack and run ZAP baseline
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+env:
+  COMPOSE: docker compose -f docker-compose.yml -f docker-compose.dast.yml
 
-    # Disposable test credentials only. Never use production credentials here.
+jobs:
+  zap:
+    name: Deploy staging stack and run ZAP baseline + API scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    # Disposable test credentials only (allowlisted in .gitleaks.toml).
     env:
       DB_NAME: laundry_db
       DB_USER: laundry_db
@@ -31,91 +41,97 @@ jobs:
       ADMIN_NAME: DAST Administrator
       ADMIN_EMAIL: dast-admin@example.test
       ADMIN_PASSWORD: DastOnly_Admin_Pass_2026!
-
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Prepare report directory
-        run: |
-          mkdir -p artifacts
-          chmod 0777 artifacts
-          ls -ld artifacts
+        run: mkdir -p artifacts && chmod 0777 artifacts
 
       - name: Validate Docker Compose configuration
-        run: docker compose -f docker-compose.yml -f docker-compose.dast.yml config --quiet
+        run: $COMPOSE config --quiet
 
-      - name: Start isolated application stack
-        run: docker compose -f docker-compose.yml -f docker-compose.dast.yml up -d --build db backend frontend
+      - name: Start isolated staging stack
+        run: $COMPOSE up -d --build db backend frontend
 
       - name: Wait for application health
-        shell: bash
         run: |
-          for attempt in {1..60}; do
+          for attempt in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1/api/health >/dev/null; then
-              echo "Application is healthy."
-              exit 0
+              echo "Application is healthy."; exit 0
             fi
-            echo "Waiting for application... (${attempt}/60)"
-            sleep 5
+            echo "Waiting for application... (${attempt}/60)"; sleep 5
           done
-          echo "Application did not become healthy."
-          docker compose -f docker-compose.yml -f docker-compose.dast.yml ps
-          docker compose -f docker-compose.yml -f docker-compose.dast.yml logs --no-color
+          $COMPOSE ps; $COMPOSE logs --no-color --tail=200
           exit 1
 
-      
-      - name: Run OWASP ZAP baseline scan
-        run: |
-          docker compose -f docker-compose.yml -f docker-compose.dast.yml run --rm zap
+      - name: ZAP baseline scan (passive, frontend)
+        id: baseline
+        continue-on-error: true
+        run: $COMPOSE run --rm zap
 
-      - name: Inspect ZAP report output
+      - name: Obtain short-lived JWT for disposable admin
+        run: |
+          token=$(curl --fail --silent -H 'Content-Type: application/json' \
+            -d "$(jq -n --arg e "$ADMIN_EMAIL" --arg p "$ADMIN_PASSWORD" '{email:$e,password:$p}')" \
+            http://127.0.0.1/api/auth/login | jq -r '.access_token')
+          if [ -z "$token" ] || [ "$token" = "null" ]; then echo "Login failed"; exit 1; fi
+          echo "::add-mask::$token"
+          echo "ZAP_AUTH_HEADER_VALUE=Bearer $token" >> "$GITHUB_ENV"
+
+      - name: ZAP API scan (active, authenticated, OpenAPI)
+        id: api
+        continue-on-error: true
+        run: $COMPOSE run --rm zap-api
+
+      - name: Summary
         if: always()
+        env:
+          BASELINE: ${{ steps.baseline.outcome }}
+          API: ${{ steps.api.outcome }}
         run: |
-          echo "===== ARTIFACT DIRECTORY ====="
-          ls -lah artifacts/ || true
-
-          echo "===== ZAP REPORT FILES ====="
-          find artifacts/ -maxdepth 2 -type f -print || true
-
-      
-      - name: Verify ZAP reports
-        if: always()
-        run: |
-          echo "Checking ZAP reports..."
-
-          if [ -s artifacts/zap-report.html ] && [ -s artifacts/zap-report.json ]; then
-            echo "Both ZAP reports were generated."
-          else
-            echo "ZAP reports are missing or empty."
-            exit 1
-          fi
+          summarize () {
+            f="$1"
+            [ -s "$f" ] || { echo "| $2 | report missing | | |"; return; }
+            jq -r --arg n "$2" '[.site[].alerts[]] as $a |
+              "| \($n) | \($a | map(select(.riskcode=="3")) | length) | \($a | map(select(.riskcode=="2")) | length) | \($a | map(select(.riskcode=="1")) | length) |"' "$f"
+          }
+          {
+            echo "## OWASP ZAP results"
+            echo "| Scan | High | Medium | Low |"
+            echo "|---|---|---|---|"
+            summarize artifacts/zap-report.json "Baseline (frontend) - ${BASELINE}"
+            summarize artifacts/zap-api-report.json "API active auth - ${API}"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload ZAP reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: owasp-zap-baseline-${{ github.run_number }}
+          name: owasp-zap-${{ github.run_number }}
           path: artifacts/
           if-no-files-found: warn
           retention-days: 30
 
+      - name: Quality gate - fail on FAIL-level alerts
+        if: always()
+        env:
+          BASELINE: ${{ steps.baseline.outcome }}
+          API: ${{ steps.api.outcome }}
+        run: |
+          echo "baseline=$BASELINE api=$API"
+          if [ "$BASELINE" != "success" ] || [ "$API" != "success" ]; then
+            echo "::error::ZAP found alerts marked FAIL in security/zap/rules.tsv"
+            exit 1
+          fi
 
       - name: Collect stack logs on failure
         if: failure()
         run: |
-          echo "===== CONTAINER STATUS ====="
-          docker compose -f docker-compose.yml -f docker-compose.dast.yml ps -a
+          $COMPOSE ps -a
+          $COMPOSE logs --no-color --tail=150 db backend frontend
 
-          echo "===== MARIADB LOGS ====="
-          docker compose -f docker-compose.yml -f docker-compose.dast.yml logs --no-color --tail=200 db
-
-          echo "===== MARIADB HEALTHCHECK DETAILS ====="
-          docker inspect $(docker compose -f docker-compose.yml -f docker-compose.dast.yml ps -q db) --format '{{json .State.Health}}'
-
-          echo "===== BACKEND LOGS ====="
-          docker compose -f docker-compose.yml -f docker-compose.dast.yml logs --no-color --tail=100 backend
-
-      - name: Stop test stack
+      - name: Stop staging stack
         if: always()
-        run: docker compose -f docker-compose.yml -f docker-compose.dast.yml down -v --remove-orphans
+        run: $COMPOSE down -v --remove-orphans
