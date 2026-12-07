@@ -19,7 +19,8 @@ RUN npm run build
 # ==========================================
 # STAGE 2: Nginx Production Runtime
 # ==========================================
-FROM nginxinc/nginx-unprivileged:stable-alpine AS runtime
+# mainline (1.31.x): stable 1.30.6 image ships nginx CVEs fixed only in 1.30.7+
+FROM nginxinc/nginx-unprivileged:mainline-alpine AS runtime
 
 # Upgrade operating system packages.
 # APK_REFRESH changes on every CI run so this layer is never served from a
