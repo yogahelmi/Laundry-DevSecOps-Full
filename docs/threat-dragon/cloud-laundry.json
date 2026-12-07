@@ -1,0 +1,4423 @@
+{
+  "version": "2.2.0",
+  "summary": {
+    "title": "Cloud Laundry - Laundry-DevSecOps",
+    "owner": "Tim Laundry-DevSecOps",
+    "description": "Threat model STRIDE aplikasi manajemen order laundry (Vue 3 + Nginx, Express API, MariaDB). DFD Level 0, Level 1, dan Level 2 (dekomposisi proses 4.0 Manajemen Order). Daftar ancaman T-01 s.d. T-13 mengikuti laporan dan docs/02-threat-model.md.",
+    "id": 0
+  },
+  "detail": {
+    "contributors": [],
+    "diagrams": [
+      {
+        "id": 0,
+        "title": "DFD Level 0 - Context Diagram",
+        "diagramType": "STRIDE",
+        "placeholder": "New STRIDE diagram description",
+        "description": "Sistem sebagai satu proses yang berinteraksi dengan Admin, Staff, dan Customer.",
+        "thumbnail": "./public/content/images/thumbnail.stride.jpg",
+        "version": "2.2.0",
+        "cells": [
+          {
+            "position": {
+              "x": 430,
+              "y": 150
+            },
+            "size": {
+              "width": 320,
+              "height": 320
+            },
+            "attrs": {
+              "headerText": {
+                "text": "Trust Boundary: Server Aplikasi (Laundry-DevSecOps)"
+              }
+            },
+            "visible": true,
+            "shape": "trust-boundary-box",
+            "zIndex": -1,
+            "id": "d9a79c4b-4f67-4aa4-bcea-ff4e5436e222",
+            "data": {
+              "type": "tm.BoundaryBox",
+              "name": "Trust Boundary: Server Aplikasi (Laundry-DevSecOps)",
+              "description": "",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false
+            }
+          },
+          {
+            "position": {
+              "x": 60,
+              "y": 60
+            },
+            "size": {
+              "width": 150,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "Admin"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "zIndex": 1,
+            "id": "24f23a35-4b92-4b9d-b699-09ba5f82e69e",
+            "data": {
+              "type": "tm.Actor",
+              "name": "Admin",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "717946b0-7823-4367-8f57-e35c48f08261",
+                  "title": "T-01 Pemalsuan identitas dan akses tanpa otorisasi",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Spoofing",
+                  "description": "Penyerang mencoba mengakses endpoint yang dilindungi tanpa JWT, menggunakan token tidak valid, atau mengakses fungsi Admin dengan akun Customer. (Kategori STRIDE: S, E)",
+                  "mitigation": "Autentikasi JWT (HS256, issuer + audience), pemeriksaan status akun, middleware authenticateToken, dan pembatasan role dengan authorizeRoles.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 1,
+                  "score": ""
+                }
+              ],
+              "providesAuthentication": false
+            }
+          },
+          {
+            "position": {
+              "x": 60,
+              "y": 275
+            },
+            "size": {
+              "width": 150,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "Staff"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "zIndex": 2,
+            "id": "017907af-8214-4a76-85d2-c8a2eb37592c",
+            "data": {
+              "type": "tm.Actor",
+              "name": "Staff",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [],
+              "providesAuthentication": false
+            }
+          },
+          {
+            "position": {
+              "x": 60,
+              "y": 490
+            },
+            "size": {
+              "width": 150,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "Customer"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "zIndex": 3,
+            "id": "c8cb8774-06ff-409d-a8f0-9b1c6a90d430",
+            "data": {
+              "type": "tm.Actor",
+              "name": "Customer",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [],
+              "providesAuthentication": false
+            }
+          },
+          {
+            "position": {
+              "x": 500,
+              "y": 220
+            },
+            "size": {
+              "width": 180,
+              "height": 180
+            },
+            "attrs": {
+              "text": {
+                "text": "0\nSistem\nLaundry-DevSecOps"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 4,
+            "id": "7ab6e778-cff9-4b43-9888-b2ed6e31d91f",
+            "data": {
+              "type": "tm.Process",
+              "name": "0\nSistem\nLaundry-DevSecOps",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "f40c7ea5-98e9-4b3c-89a7-b703e1766111",
+                  "title": "T-01 Pemalsuan identitas dan akses tanpa otorisasi",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Spoofing",
+                  "description": "Penyerang mencoba mengakses endpoint yang dilindungi tanpa JWT, menggunakan token tidak valid, atau mengakses fungsi Admin dengan akun Customer. (Kategori STRIDE: S, E)",
+                  "mitigation": "Autentikasi JWT (HS256, issuer + audience), pemeriksaan status akun, middleware authenticateToken, dan pembatasan role dengan authorizeRoles.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 2,
+                  "score": ""
+                },
+                {
+                  "id": "2cac2a7e-796b-4a91-9f20-e902813791be",
+                  "title": "T-08 Penyalahgunaan API dan Denial of Service",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Denial of service",
+                  "description": "Penyerang mengirimkan permintaan berulang ke endpoint login, pencarian pelanggan, atau daftar pesanan. (Kategori STRIDE: D)",
+                  "mitigation": "Rate limiting dua lapis (express-rate-limit dan Nginx), batas ukuran request, connection pool, batas memori/proses container, alert Prometheus.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 3,
+                  "score": ""
+                },
+                {
+                  "id": "e95890e1-6dd5-4059-b4a4-d397b63605d3",
+                  "title": "T-12 Kerentanan dependensi pihak ketiga",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Denial of service",
+                  "description": "Paket npm yang memiliki kerentanan dapat dimanfaatkan untuk menyerang aplikasi atau memengaruhi eksekusi backend. (Kategori STRIDE: D, E)",
+                  "mitigation": "package-lock.json, npm audit, retire.js, OWASP Dependency-Check, Trivy, dan SBOM CycloneDX; pipeline berhenti pada temuan High/Critical.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 4,
+                  "score": ""
+                }
+              ],
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Kelola akun, pelanggan, order / respons",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": true,
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "protocol": "HTTP",
+              "threats": [
+                {
+                  "id": "174e579a-e98d-42e8-b5f1-b09c1dd17ab0",
+                  "title": "T-09 Komunikasi data tanpa enkripsi",
+                  "status": "Open",
+                  "severity": "High",
+                  "type": "Information disclosure",
+                  "description": "Penyerang pada jaringan komunikasi dapat menyadap atau memodifikasi data HTTP antara frontend dan backend. (Kategori STRIDE: I, T)",
+                  "mitigation": "Belum diterapkan. Risiko diterima untuk lab lokal; produksi memerlukan terminasi HTTPS/TLS pada reverse proxy.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 5,
+                  "score": ""
+                }
+              ]
+            },
+            "id": "a1011ebb-18f2-4a82-871a-d3b255fc2418",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Kelola akun, pelanggan, order / respons"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "24f23a35-4b92-4b9d-b699-09ba5f82e69e"
+            },
+            "target": {
+              "cell": "7ab6e778-cff9-4b43-9888-b2ed6e31d91f"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Kelola pelanggan, buat order, ubah status / respons",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "protocol": "HTTP",
+              "threats": []
+            },
+            "id": "d981bfda-4d5e-4cff-9d6e-9cad99048b8a",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Kelola pelanggan, buat order, ubah status / respons"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "017907af-8214-4a76-85d2-c8a2eb37592c"
+            },
+            "target": {
+              "cell": "7ab6e778-cff9-4b43-9888-b2ed6e31d91f"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Registrasi (nama, email, nomor HP), login, pantau order / respons",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "protocol": "HTTP",
+              "threats": [
+                {
+                  "id": "d962b3cb-def7-46e3-8de3-6d27ea64ef28",
+                  "title": "T-07 Penyalahgunaan akses lintas origin (CORS)",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Information disclosure",
+                  "description": "Website dari origin yang tidak dikenal mencoba melakukan permintaan API melalui browser pengguna. (Kategori STRIDE: S, I)",
+                  "mitigation": "Whitelist origin melalui CORS_ORIGIN serta pembatasan metode HTTP dan header yang diizinkan.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 6,
+                  "score": ""
+                }
+              ]
+            },
+            "id": "fd4d933d-5ed2-415b-8042-fa2e6b675570",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Registrasi (nama, email, nomor HP), login, pantau order / respons"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "c8cb8774-06ff-409d-a8f0-9b1c6a90d430"
+            },
+            "target": {
+              "cell": "7ab6e778-cff9-4b43-9888-b2ed6e31d91f"
+            },
+            "vertices": []
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "title": "DFD Level 1 - Proses Utama Sistem",
+        "diagramType": "STRIDE",
+        "placeholder": "New STRIDE diagram description",
+        "description": "Proses 1.0 s.d. 6.0 dan data store D1 s.d. D5.",
+        "thumbnail": "./public/content/images/thumbnail.stride.jpg",
+        "version": "2.2.0",
+        "cells": [
+          {
+            "position": {
+              "x": 400,
+              "y": 20
+            },
+            "size": {
+              "width": 250,
+              "height": 960
+            },
+            "attrs": {
+              "headerText": {
+                "text": "Trust Boundary: Server Aplikasi (Backend API)"
+              }
+            },
+            "visible": true,
+            "shape": "trust-boundary-box",
+            "zIndex": -1,
+            "id": "06866588-ec38-43b6-97f1-a20ae69187f0",
+            "data": {
+              "type": "tm.BoundaryBox",
+              "name": "Trust Boundary: Server Aplikasi (Backend API)",
+              "description": "",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false
+            }
+          },
+          {
+            "position": {
+              "x": 860,
+              "y": 20
+            },
+            "size": {
+              "width": 290,
+              "height": 960
+            },
+            "attrs": {
+              "headerText": {
+                "text": "Trust Boundary: Database MariaDB (jaringan internal)"
+              }
+            },
+            "visible": true,
+            "shape": "trust-boundary-box",
+            "zIndex": -1,
+            "id": "57dd8e59-fed9-45be-8609-44e95a45413f",
+            "data": {
+              "type": "tm.BoundaryBox",
+              "name": "Trust Boundary: Database MariaDB (jaringan internal)",
+              "description": "",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false
+            }
+          },
+          {
+            "position": {
+              "x": 40,
+              "y": 180
+            },
+            "size": {
+              "width": 150,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "Admin"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "zIndex": 1,
+            "id": "89d83b7a-02c2-4bdf-9afc-1a99efde5011",
+            "data": {
+              "type": "tm.Actor",
+              "name": "Admin",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "803590e0-e513-4e0e-893b-556cfec99cd6",
+                  "title": "T-01 Pemalsuan identitas dan akses tanpa otorisasi",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Spoofing",
+                  "description": "Penyerang mencoba mengakses endpoint yang dilindungi tanpa JWT, menggunakan token tidak valid, atau mengakses fungsi Admin dengan akun Customer. (Kategori STRIDE: S, E)",
+                  "mitigation": "Autentikasi JWT (HS256, issuer + audience), pemeriksaan status akun, middleware authenticateToken, dan pembatasan role dengan authorizeRoles.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 7,
+                  "score": ""
+                }
+              ],
+              "providesAuthentication": false
+            }
+          },
+          {
+            "position": {
+              "x": 40,
+              "y": 500
+            },
+            "size": {
+              "width": 150,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "Staff"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "zIndex": 2,
+            "id": "caf2e69c-16d3-4542-a62e-7f331cd022ff",
+            "data": {
+              "type": "tm.Actor",
+              "name": "Staff",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [],
+              "providesAuthentication": false
+            }
+          },
+          {
+            "position": {
+              "x": 40,
+              "y": 820
+            },
+            "size": {
+              "width": 150,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "Customer"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "zIndex": 3,
+            "id": "7e2b8cfa-b172-4f77-bc44-f32d193d6634",
+            "data": {
+              "type": "tm.Actor",
+              "name": "Customer",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [],
+              "providesAuthentication": false
+            }
+          },
+          {
+            "position": {
+              "x": 460,
+              "y": 70
+            },
+            "size": {
+              "width": 130,
+              "height": 130
+            },
+            "attrs": {
+              "text": {
+                "text": "1.0\nAutentikasi\nPengguna"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 4,
+            "id": "22165b14-320c-4245-af13-9eeaea75d291",
+            "data": {
+              "type": "tm.Process",
+              "name": "1.0\nAutentikasi\nPengguna",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "d625e4a4-2743-46c0-a9c4-fe4cf1063116",
+                  "title": "T-01 Pemalsuan identitas dan akses tanpa otorisasi",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Spoofing",
+                  "description": "Penyerang mencoba mengakses endpoint yang dilindungi tanpa JWT, menggunakan token tidak valid, atau mengakses fungsi Admin dengan akun Customer. (Kategori STRIDE: S, E)",
+                  "mitigation": "Autentikasi JWT (HS256, issuer + audience), pemeriksaan status akun, middleware authenticateToken, dan pembatasan role dengan authorizeRoles.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 8,
+                  "score": ""
+                },
+                {
+                  "id": "c2aa2b54-5920-4318-a90d-d0e4550ff8e6",
+                  "title": "T-08 Penyalahgunaan API dan Denial of Service",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Denial of service",
+                  "description": "Penyerang mengirimkan permintaan berulang ke endpoint login, pencarian pelanggan, atau daftar pesanan. (Kategori STRIDE: D)",
+                  "mitigation": "Rate limiting dua lapis (express-rate-limit dan Nginx), batas ukuran request, connection pool, batas memori/proses container, alert Prometheus.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 9,
+                  "score": ""
+                }
+              ],
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 460,
+              "y": 220
+            },
+            "size": {
+              "width": 130,
+              "height": 130
+            },
+            "attrs": {
+              "text": {
+                "text": "2.0\nManajemen\nPengguna"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 5,
+            "id": "cb644be8-905f-4320-8d0d-eee2aa8c00b1",
+            "data": {
+              "type": "tm.Process",
+              "name": "2.0\nManajemen\nPengguna",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "260c85c0-ca47-4074-b786-af2617869aa9",
+                  "title": "T-01 Pemalsuan identitas dan akses tanpa otorisasi",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Spoofing",
+                  "description": "Penyerang mencoba mengakses endpoint yang dilindungi tanpa JWT, menggunakan token tidak valid, atau mengakses fungsi Admin dengan akun Customer. (Kategori STRIDE: S, E)",
+                  "mitigation": "Autentikasi JWT (HS256, issuer + audience), pemeriksaan status akun, middleware authenticateToken, dan pembatasan role dengan authorizeRoles.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 10,
+                  "score": ""
+                }
+              ],
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 460,
+              "y": 370
+            },
+            "size": {
+              "width": 130,
+              "height": 130
+            },
+            "attrs": {
+              "text": {
+                "text": "3.0\nManajemen\nPelanggan"
+              },
+              "body": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 6,
+            "id": "56c69ad6-7087-4e91-a415-3faa011a3168",
+            "data": {
+              "type": "tm.Process",
+              "name": "3.0\nManajemen\nPelanggan",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "53c53191-d520-405c-9902-7685bb175c9a",
+                  "title": "T-02 Kebocoran data order dan data pelanggan",
+                  "status": "Open",
+                  "severity": "Medium",
+                  "type": "Information disclosure",
+                  "description": "Pengguna Customer mencoba mengakses seluruh daftar pesanan atau melihat pesanan milik pengguna lain melalui endpoint GET. (Kategori STRIDE: I)",
+                  "mitigation": "Pembatasan data berdasarkan identitas Customer dan pemeriksaan kepemilikan pesanan sudah diterapkan. Status Sebagian: pagination untuk data berjumlah besar belum ada.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 11,
+                  "score": ""
+                },
+                {
+                  "id": "0c8388f3-d496-492a-84a3-379d23cb5953",
+                  "title": "T-04 SQL Injection",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Tampering",
+                  "description": "Menyisipkan karakter atau perintah SQL melalui parameter seperti email, nama pelanggan, ID layanan, dan ID pesanan. (Kategori STRIDE: T, I)",
+                  "mitigation": "Parameterized query dengan placeholder ? pada semua query yang melibatkan input pengguna; rule Semgrep dan ZAP active scan di pipeline.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 12,
+                  "score": ""
+                }
+              ],
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 460,
+              "y": 520
+            },
+            "size": {
+              "width": 130,
+              "height": 130
+            },
+            "attrs": {
+              "text": {
+                "text": "4.0\nManajemen\nOrder"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 7,
+            "id": "155c765e-1d14-434d-ac82-7515fa30752b",
+            "data": {
+              "type": "tm.Process",
+              "name": "4.0\nManajemen\nOrder",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "115d5f90-dca3-4470-a7fe-4e6f72cd5649",
+                  "title": "T-03 Manipulasi dan input order tidak valid",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Tampering",
+                  "description": "Mengirimkan berat negatif, nol, melebihi 100 kg, ID layanan tidak valid, nama kosong, atau data pelanggan (nama, nomor HP) yang tidak sesuai. (Kategori STRIDE: T)",
+                  "mitigation": "Validasi server-side terhadap nama pelanggan, nomor HP (allow-list), service ID, dan berat pakaian. Total biaya dihitung backend dari harga di database.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 13,
+                  "score": ""
+                },
+                {
+                  "id": "94f98545-7538-4c8c-946b-a1ed1d4f6c48",
+                  "title": "T-04 SQL Injection",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Tampering",
+                  "description": "Menyisipkan karakter atau perintah SQL melalui parameter seperti email, nama pelanggan, ID layanan, dan ID pesanan. (Kategori STRIDE: T, I)",
+                  "mitigation": "Parameterized query dengan placeholder ? pada semua query yang melibatkan input pengguna; rule Semgrep dan ZAP active scan di pipeline.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 14,
+                  "score": ""
+                }
+              ],
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 460,
+              "y": 670
+            },
+            "size": {
+              "width": 130,
+              "height": 130
+            },
+            "attrs": {
+              "text": {
+                "text": "5.0\nManajemen\nStatus Order"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 8,
+            "id": "818332fa-cdbd-4c24-aff4-58a9814f3932",
+            "data": {
+              "type": "tm.Process",
+              "name": "5.0\nManajemen\nStatus Order",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "77371dcd-a9de-4b33-aab2-f67437ca2247",
+                  "title": "T-11 Keterbatasan jejak audit aktivitas",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Repudiation",
+                  "description": "Pengguna menyangkal perubahan data atau status pesanan yang telah dilakukannya. (Kategori STRIDE: R)",
+                  "mitigation": "Tabel order_status_history serta log audit JSON yang dikumpulkan terpusat melalui Promtail dan Loki.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 15,
+                  "score": ""
+                }
+              ],
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 460,
+              "y": 820
+            },
+            "size": {
+              "width": 130,
+              "height": 130
+            },
+            "attrs": {
+              "text": {
+                "text": "6.0\nPemantauan\nOrder"
+              },
+              "body": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 9,
+            "id": "446a6a42-4d57-4002-9a80-3f5d15e43372",
+            "data": {
+              "type": "tm.Process",
+              "name": "6.0\nPemantauan\nOrder",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "22d2c498-03cf-4278-82f9-d32c9ce3fdbb",
+                  "title": "T-02 Kebocoran data order dan data pelanggan",
+                  "status": "Open",
+                  "severity": "Medium",
+                  "type": "Information disclosure",
+                  "description": "Pengguna Customer mencoba mengakses seluruh daftar pesanan atau melihat pesanan milik pengguna lain melalui endpoint GET. (Kategori STRIDE: I)",
+                  "mitigation": "Pembatasan data berdasarkan identitas Customer dan pemeriksaan kepemilikan pesanan sudah diterapkan. Status Sebagian: pagination untuk data berjumlah besar belum ada.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 16,
+                  "score": ""
+                }
+              ],
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 910,
+              "y": 100
+            },
+            "size": {
+              "width": 190,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "D1 Users"
+              },
+              "topLine": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "strokeDasharray": null
+              },
+              "bottomLine": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "zIndex": 10,
+            "id": "e10ee977-66c4-4ebd-b5e8-6d51814131c7",
+            "data": {
+              "type": "tm.Store",
+              "name": "D1 Users",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "30b9d7c0-f9fe-47e6-b486-b3ae5b05ae8d",
+                  "title": "T-06 Kebocoran kredensial dan penyalahgunaan hak akses database",
+                  "status": "Open",
+                  "severity": "High",
+                  "type": "Information disclosure",
+                  "description": "Pihak tidak berwenang memperoleh DB_PASSWORD, JWT_SECRET, atau ADMIN_PASSWORD melalui file konfigurasi atau akses repositori. (Kategori STRIDE: I, E)",
+                  "mitigation": "Environment variable, .gitignore, secret scanning Gitleaks + Trivy, playbook Ansible rotasi JWT secret. Status Sebagian: akun database aplikasi belum least privilege.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 17,
+                  "score": ""
+                }
+              ],
+              "isALog": false,
+              "isEncrypted": false,
+              "isSigned": false,
+              "storesCredentials": true,
+              "storesInventory": false
+            }
+          },
+          {
+            "position": {
+              "x": 910,
+              "y": 280
+            },
+            "size": {
+              "width": 190,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "D2 Customers"
+              },
+              "topLine": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "strokeDasharray": null
+              },
+              "bottomLine": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "zIndex": 11,
+            "id": "09ec71e8-d6f4-462d-b2ec-299f22ae5dd1",
+            "data": {
+              "type": "tm.Store",
+              "name": "D2 Customers",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "8686db2c-d1ae-4b84-93ac-56dc63b2c618",
+                  "title": "T-02 Kebocoran data order dan data pelanggan",
+                  "status": "Open",
+                  "severity": "Medium",
+                  "type": "Information disclosure",
+                  "description": "Pengguna Customer mencoba mengakses seluruh daftar pesanan atau melihat pesanan milik pengguna lain melalui endpoint GET. (Kategori STRIDE: I)",
+                  "mitigation": "Pembatasan data berdasarkan identitas Customer dan pemeriksaan kepemilikan pesanan sudah diterapkan. Status Sebagian: pagination untuk data berjumlah besar belum ada.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 18,
+                  "score": ""
+                }
+              ],
+              "isALog": false,
+              "isEncrypted": false,
+              "isSigned": false,
+              "storesCredentials": true,
+              "storesInventory": false
+            }
+          },
+          {
+            "position": {
+              "x": 910,
+              "y": 460
+            },
+            "size": {
+              "width": 190,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "D3 Services"
+              },
+              "topLine": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              },
+              "bottomLine": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "zIndex": 12,
+            "id": "168366ea-0de4-4a54-b23e-43e46570f99a",
+            "data": {
+              "type": "tm.Store",
+              "name": "D3 Services",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "84621e72-2136-4dc7-ac8a-7fd63996cc05",
+                  "title": "T-04 SQL Injection",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Tampering",
+                  "description": "Menyisipkan karakter atau perintah SQL melalui parameter seperti email, nama pelanggan, ID layanan, dan ID pesanan. (Kategori STRIDE: T, I)",
+                  "mitigation": "Parameterized query dengan placeholder ? pada semua query yang melibatkan input pengguna; rule Semgrep dan ZAP active scan di pipeline.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 19,
+                  "score": ""
+                }
+              ],
+              "isALog": false,
+              "isEncrypted": false,
+              "isSigned": false,
+              "storesCredentials": false,
+              "storesInventory": false
+            }
+          },
+          {
+            "position": {
+              "x": 910,
+              "y": 640
+            },
+            "size": {
+              "width": 190,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "D4 Orders"
+              },
+              "topLine": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              },
+              "bottomLine": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "zIndex": 13,
+            "id": "beb504fe-ae39-496e-aa6b-208a31be4e14",
+            "data": {
+              "type": "tm.Store",
+              "name": "D4 Orders",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "1c95876f-695e-471e-8100-14980f83065a",
+                  "title": "T-13 Akses langsung ke layanan basis data",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Information disclosure",
+                  "description": "Pihak yang berhasil mengakses host atau jaringan container mencoba berkomunikasi langsung dengan MariaDB. (Kategori STRIDE: I, T, E)",
+                  "mitigation": "Port database tidak dipublikasikan; database hanya di jaringan Docker data (internal) sehingga hanya backend yang dapat menjangkaunya.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 20,
+                  "score": ""
+                }
+              ],
+              "isALog": false,
+              "isEncrypted": false,
+              "isSigned": false,
+              "storesCredentials": false,
+              "storesInventory": false
+            }
+          },
+          {
+            "position": {
+              "x": 910,
+              "y": 820
+            },
+            "size": {
+              "width": 190,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "D5 Order Status History"
+              },
+              "topLine": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              },
+              "bottomLine": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "zIndex": 14,
+            "id": "41367bb6-39a5-4e0f-972f-95adffdf04e9",
+            "data": {
+              "type": "tm.Store",
+              "name": "D5 Order Status History",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "94aebe73-2f31-433a-994a-d567b09ce272",
+                  "title": "T-11 Keterbatasan jejak audit aktivitas",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Repudiation",
+                  "description": "Pengguna menyangkal perubahan data atau status pesanan yang telah dilakukannya. (Kategori STRIDE: R)",
+                  "mitigation": "Tabel order_status_history serta log audit JSON yang dikumpulkan terpusat melalui Promtail dan Loki.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 21,
+                  "score": ""
+                }
+              ],
+              "isALog": false,
+              "isEncrypted": false,
+              "isSigned": false,
+              "storesCredentials": false,
+              "storesInventory": false
+            }
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Kredensial login / token JWT",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": true,
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "protocol": "HTTP",
+              "threats": [
+                {
+                  "id": "b331344a-e10f-4a1e-bac9-2aef6f6864a0",
+                  "title": "T-09 Komunikasi data tanpa enkripsi",
+                  "status": "Open",
+                  "severity": "High",
+                  "type": "Information disclosure",
+                  "description": "Penyerang pada jaringan komunikasi dapat menyadap atau memodifikasi data HTTP antara frontend dan backend. (Kategori STRIDE: I, T)",
+                  "mitigation": "Belum diterapkan. Risiko diterima untuk lab lokal; produksi memerlukan terminasi HTTPS/TLS pada reverse proxy.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 22,
+                  "score": ""
+                }
+              ]
+            },
+            "id": "741d8cfc-3de9-42a7-ba47-bd8840d52775",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Kredensial login / token JWT"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "89d83b7a-02c2-4bdf-9afc-1a99efde5011"
+            },
+            "target": {
+              "cell": "22165b14-320c-4245-af13-9eeaea75d291"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Kredensial login / token JWT",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "protocol": "HTTP",
+              "threats": []
+            },
+            "id": "f700c77f-1102-4315-be61-29639948ac15",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Kredensial login / token JWT"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "caf2e69c-16d3-4542-a62e-7f331cd022ff"
+            },
+            "target": {
+              "cell": "22165b14-320c-4245-af13-9eeaea75d291"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Registrasi (nama, email, nomor HP, password), login / token JWT",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "protocol": "HTTP",
+              "threats": [
+                {
+                  "id": "bfdf240a-c471-4a62-8aee-ba546a152d4b",
+                  "title": "T-07 Penyalahgunaan akses lintas origin (CORS)",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Information disclosure",
+                  "description": "Website dari origin yang tidak dikenal mencoba melakukan permintaan API melalui browser pengguna. (Kategori STRIDE: S, I)",
+                  "mitigation": "Whitelist origin melalui CORS_ORIGIN serta pembatasan metode HTTP dan header yang diizinkan.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 23,
+                  "score": ""
+                }
+              ]
+            },
+            "id": "302b0da0-5b9d-400a-b450-6849fe68e385",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Registrasi (nama, email, nomor HP, password), login / token JWT"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "7e2b8cfa-b172-4f77-bc44-f32d193d6634"
+            },
+            "target": {
+              "cell": "22165b14-320c-4245-af13-9eeaea75d291"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Data akun pengguna",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "protocol": "HTTP",
+              "threats": []
+            },
+            "id": "1764afa2-40aa-453f-8d0b-3c35d492936f",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Data akun pengguna"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "89d83b7a-02c2-4bdf-9afc-1a99efde5011"
+            },
+            "target": {
+              "cell": "cb644be8-905f-4320-8d0d-eee2aa8c00b1"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Data pelanggan",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "protocol": "HTTP",
+              "threats": []
+            },
+            "id": "845b874b-053f-43e7-89f5-2de924bd8524",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Data pelanggan"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "89d83b7a-02c2-4bdf-9afc-1a99efde5011"
+            },
+            "target": {
+              "cell": "56c69ad6-7087-4e91-a415-3faa011a3168"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Cari / kelola pelanggan (nama, nomor HP)",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "protocol": "HTTP",
+              "threats": []
+            },
+            "id": "8ecd415f-f72b-4dc6-8a7a-494443f53e4a",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Cari / kelola pelanggan (nama, nomor HP)"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "caf2e69c-16d3-4542-a62e-7f331cd022ff"
+            },
+            "target": {
+              "cell": "56c69ad6-7087-4e91-a415-3faa011a3168"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Data order baru",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "protocol": "HTTP",
+              "threats": []
+            },
+            "id": "d0183ba6-b28b-4e3b-acd7-528e6ca1afe9",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Data order baru"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "89d83b7a-02c2-4bdf-9afc-1a99efde5011"
+            },
+            "target": {
+              "cell": "155c765e-1d14-434d-ac82-7515fa30752b"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Data order baru",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "protocol": "HTTP",
+              "threats": []
+            },
+            "id": "7c57daea-eb63-4aad-9170-400cbed5a5b0",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Data order baru"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "caf2e69c-16d3-4542-a62e-7f331cd022ff"
+            },
+            "target": {
+              "cell": "155c765e-1d14-434d-ac82-7515fa30752b"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Perubahan status",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "protocol": "HTTP",
+              "threats": []
+            },
+            "id": "770a6da6-497c-49a7-9fd3-de68afedd9b0",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Perubahan status"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "89d83b7a-02c2-4bdf-9afc-1a99efde5011"
+            },
+            "target": {
+              "cell": "818332fa-cdbd-4c24-aff4-58a9814f3932"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Perubahan status",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "protocol": "HTTP",
+              "threats": []
+            },
+            "id": "6c21523f-d7e6-469d-bac9-074af8df2d6d",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Perubahan status"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "caf2e69c-16d3-4542-a62e-7f331cd022ff"
+            },
+            "target": {
+              "cell": "818332fa-cdbd-4c24-aff4-58a9814f3932"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Permintaan / info order milik sendiri",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "protocol": "HTTP",
+              "threats": []
+            },
+            "id": "b67d18a8-5eb3-4dc6-b156-f0823811f7dc",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Permintaan / info order milik sendiri"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "7e2b8cfa-b172-4f77-bc44-f32d193d6634"
+            },
+            "target": {
+              "cell": "446a6a42-4d57-4002-9a80-3f5d15e43372"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Baca / simpan akun",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": true,
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL",
+              "threats": [
+                {
+                  "id": "48f28192-a7db-43ef-a2d1-fadeea7334b1",
+                  "title": "T-06 Kebocoran kredensial dan penyalahgunaan hak akses database",
+                  "status": "Open",
+                  "severity": "High",
+                  "type": "Information disclosure",
+                  "description": "Pihak tidak berwenang memperoleh DB_PASSWORD, JWT_SECRET, atau ADMIN_PASSWORD melalui file konfigurasi atau akses repositori. (Kategori STRIDE: I, E)",
+                  "mitigation": "Environment variable, .gitignore, secret scanning Gitleaks + Trivy, playbook Ansible rotasi JWT secret. Status Sebagian: akun database aplikasi belum least privilege.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 24,
+                  "score": ""
+                }
+              ]
+            },
+            "id": "21f2d556-2f55-4fa0-a5fe-ce61602cafce",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Baca / simpan akun"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "22165b14-320c-4245-af13-9eeaea75d291"
+            },
+            "target": {
+              "cell": "e10ee977-66c4-4ebd-b5e8-6d51814131c7"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Simpan pelanggan saat registrasi (nomor HP)",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL",
+              "threats": []
+            },
+            "id": "c982116f-6335-4f90-b6cb-98e7021140f0",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Simpan pelanggan saat registrasi (nomor HP)"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "22165b14-320c-4245-af13-9eeaea75d291"
+            },
+            "target": {
+              "cell": "09ec71e8-d6f4-462d-b2ec-299f22ae5dd1"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Kelola akun dan role",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL",
+              "threats": []
+            },
+            "id": "e00a645b-be0b-4e99-8c91-f0e5153ffc90",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Kelola akun dan role"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "cb644be8-905f-4320-8d0d-eee2aa8c00b1"
+            },
+            "target": {
+              "cell": "e10ee977-66c4-4ebd-b5e8-6d51814131c7"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Cari / simpan / ubah pelanggan",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL",
+              "threats": []
+            },
+            "id": "7adfa18b-c6c3-4820-b960-7831b987dd45",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Cari / simpan / ubah pelanggan"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "56c69ad6-7087-4e91-a415-3faa011a3168"
+            },
+            "target": {
+              "cell": "09ec71e8-d6f4-462d-b2ec-299f22ae5dd1"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Periksa / simpan pelanggan",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL",
+              "threats": []
+            },
+            "id": "caaa62de-dcd0-4adf-ac65-ac4491357d44",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Periksa / simpan pelanggan"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "155c765e-1d14-434d-ac82-7515fa30752b"
+            },
+            "target": {
+              "cell": "09ec71e8-d6f4-462d-b2ec-299f22ae5dd1"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Harga per kg",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL",
+              "threats": []
+            },
+            "id": "3ee19690-b7b1-4c65-80a6-fb240220b98f",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Harga per kg"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "168366ea-0de4-4a54-b23e-43e46570f99a"
+            },
+            "target": {
+              "cell": "155c765e-1d14-434d-ac82-7515fa30752b"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Simpan order",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL",
+              "threats": []
+            },
+            "id": "f69c8e9b-5f47-4bf9-97fa-aef33e732f19",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Simpan order"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "155c765e-1d14-434d-ac82-7515fa30752b"
+            },
+            "target": {
+              "cell": "beb504fe-ae39-496e-aa6b-208a31be4e14"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Status awal Queue",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL",
+              "threats": []
+            },
+            "id": "f48885a6-78f7-484a-aa16-69c88fa812ce",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Status awal Queue"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "155c765e-1d14-434d-ac82-7515fa30752b"
+            },
+            "target": {
+              "cell": "41367bb6-39a5-4e0f-972f-95adffdf04e9"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Ubah status order / pembayaran",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL",
+              "threats": []
+            },
+            "id": "ba56e138-29c5-4418-80cc-26e5f7d65430",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Ubah status order / pembayaran"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "818332fa-cdbd-4c24-aff4-58a9814f3932"
+            },
+            "target": {
+              "cell": "beb504fe-ae39-496e-aa6b-208a31be4e14"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Catat riwayat status",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL",
+              "threats": []
+            },
+            "id": "92b754cb-0122-46d3-b4ee-80877f620912",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Catat riwayat status"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "818332fa-cdbd-4c24-aff4-58a9814f3932"
+            },
+            "target": {
+              "cell": "41367bb6-39a5-4e0f-972f-95adffdf04e9"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Data order (nama + nomor HP pelanggan)",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL",
+              "threats": []
+            },
+            "id": "4e4d27fa-91bb-4b9b-9168-70e74317e49d",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Data order (nama + nomor HP pelanggan)"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "beb504fe-ae39-496e-aa6b-208a31be4e14"
+            },
+            "target": {
+              "cell": "446a6a42-4d57-4002-9a80-3f5d15e43372"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Riwayat status",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL",
+              "threats": []
+            },
+            "id": "fffc554d-4112-4d61-964e-c2d5d469f912",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Riwayat status"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "41367bb6-39a5-4e0f-972f-95adffdf04e9"
+            },
+            "target": {
+              "cell": "446a6a42-4d57-4002-9a80-3f5d15e43372"
+            },
+            "vertices": []
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "DFD Level 2 - Proses 4.0 Manajemen Order",
+        "diagramType": "STRIDE",
+        "placeholder": "New STRIDE diagram description",
+        "description": "Dekomposisi pembuatan order: proses 4.1.1 s.d. 4.1.9.",
+        "thumbnail": "./public/content/images/thumbnail.stride.jpg",
+        "version": "2.2.0",
+        "cells": [
+          {
+            "position": {
+              "x": 270,
+              "y": 20
+            },
+            "size": {
+              "width": 700,
+              "height": 700
+            },
+            "attrs": {
+              "headerText": {
+                "text": "Trust Boundary: Server Aplikasi (Backend API)"
+              }
+            },
+            "visible": true,
+            "shape": "trust-boundary-box",
+            "zIndex": -1,
+            "id": "6c0157de-5149-4f1b-86cf-3f6ecc27044a",
+            "data": {
+              "type": "tm.BoundaryBox",
+              "name": "Trust Boundary: Server Aplikasi (Backend API)",
+              "description": "",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false
+            }
+          },
+          {
+            "position": {
+              "x": 1050,
+              "y": 20
+            },
+            "size": {
+              "width": 290,
+              "height": 700
+            },
+            "attrs": {
+              "headerText": {
+                "text": "Trust Boundary: Database MariaDB (jaringan internal)"
+              }
+            },
+            "visible": true,
+            "shape": "trust-boundary-box",
+            "zIndex": -1,
+            "id": "762c19ee-9a73-4622-ad5d-f52ab52cb04d",
+            "data": {
+              "type": "tm.BoundaryBox",
+              "name": "Trust Boundary: Database MariaDB (jaringan internal)",
+              "description": "",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false
+            }
+          },
+          {
+            "position": {
+              "x": 40,
+              "y": 110
+            },
+            "size": {
+              "width": 150,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "Admin"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "zIndex": 1,
+            "id": "492e5204-d900-4e32-ac6e-51357b132754",
+            "data": {
+              "type": "tm.Actor",
+              "name": "Admin",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "f9eddd2c-7f24-4c9f-bcfa-e07922d9f3e4",
+                  "title": "T-01 Pemalsuan identitas dan akses tanpa otorisasi",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Spoofing",
+                  "description": "Penyerang mencoba mengakses endpoint yang dilindungi tanpa JWT, menggunakan token tidak valid, atau mengakses fungsi Admin dengan akun Customer. (Kategori STRIDE: S, E)",
+                  "mitigation": "Autentikasi JWT (HS256, issuer + audience), pemeriksaan status akun, middleware authenticateToken, dan pembatasan role dengan authorizeRoles.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 25,
+                  "score": ""
+                }
+              ],
+              "providesAuthentication": false
+            }
+          },
+          {
+            "position": {
+              "x": 40,
+              "y": 400
+            },
+            "size": {
+              "width": 150,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "Staff"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "zIndex": 2,
+            "id": "c7fa60fc-99fa-4f48-81a9-0eddd09ce74d",
+            "data": {
+              "type": "tm.Actor",
+              "name": "Staff",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "4efd6c03-5bb7-4a24-91ac-c474fe253587",
+                  "title": "T-01 Pemalsuan identitas dan akses tanpa otorisasi",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Spoofing",
+                  "description": "Penyerang mencoba mengakses endpoint yang dilindungi tanpa JWT, menggunakan token tidak valid, atau mengakses fungsi Admin dengan akun Customer. (Kategori STRIDE: S, E)",
+                  "mitigation": "Autentikasi JWT (HS256, issuer + audience), pemeriksaan status akun, middleware authenticateToken, dan pembatasan role dengan authorizeRoles.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 26,
+                  "score": ""
+                }
+              ],
+              "providesAuthentication": false
+            }
+          },
+          {
+            "position": {
+              "x": 320,
+              "y": 70
+            },
+            "size": {
+              "width": 150,
+              "height": 150
+            },
+            "attrs": {
+              "text": {
+                "text": "4.1.1\nPenerimaan Request\ndan Autentikasi"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 3,
+            "id": "53923403-2c8d-4b61-b27d-62aebf2919ef",
+            "data": {
+              "type": "tm.Process",
+              "name": "4.1.1\nPenerimaan Request\ndan Autentikasi",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "28a70624-b399-425a-a9b7-fe0ced4dd81c",
+                  "title": "T-01 Pemalsuan identitas dan akses tanpa otorisasi",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Spoofing",
+                  "description": "Penyerang mencoba mengakses endpoint yang dilindungi tanpa JWT, menggunakan token tidak valid, atau mengakses fungsi Admin dengan akun Customer. (Kategori STRIDE: S, E)",
+                  "mitigation": "Autentikasi JWT (HS256, issuer + audience), pemeriksaan status akun, middleware authenticateToken, dan pembatasan role dengan authorizeRoles.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 27,
+                  "score": ""
+                },
+                {
+                  "id": "6de87a42-9728-4933-b689-a6817e3e4833",
+                  "title": "T-08 Penyalahgunaan API dan Denial of Service",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Denial of service",
+                  "description": "Penyerang mengirimkan permintaan berulang ke endpoint login, pencarian pelanggan, atau daftar pesanan. (Kategori STRIDE: D)",
+                  "mitigation": "Rate limiting dua lapis (express-rate-limit dan Nginx), batas ukuran request, connection pool, batas memori/proses container, alert Prometheus.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 28,
+                  "score": ""
+                },
+                {
+                  "id": "8dcf94d9-f60e-43df-8924-5f9c2c5f1339",
+                  "title": "T-12 Kerentanan dependensi pihak ketiga",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Denial of service",
+                  "description": "Paket npm yang memiliki kerentanan dapat dimanfaatkan untuk menyerang aplikasi atau memengaruhi eksekusi backend. (Kategori STRIDE: D, E)",
+                  "mitigation": "package-lock.json, npm audit, retire.js, OWASP Dependency-Check, Trivy, dan SBOM CycloneDX; pipeline berhenti pada temuan High/Critical.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 29,
+                  "score": ""
+                }
+              ],
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 550,
+              "y": 70
+            },
+            "size": {
+              "width": 150,
+              "height": 150
+            },
+            "attrs": {
+              "text": {
+                "text": "4.1.2\nPemeriksaan\nOtorisasi"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 4,
+            "id": "66a4e6ee-5a1a-454b-935d-05525007353c",
+            "data": {
+              "type": "tm.Process",
+              "name": "4.1.2\nPemeriksaan\nOtorisasi",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "4db119c4-76ac-4f8d-837f-7c15e88c2dd0",
+                  "title": "T-01 Pemalsuan identitas dan akses tanpa otorisasi",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Spoofing",
+                  "description": "Penyerang mencoba mengakses endpoint yang dilindungi tanpa JWT, menggunakan token tidak valid, atau mengakses fungsi Admin dengan akun Customer. (Kategori STRIDE: S, E)",
+                  "mitigation": "Autentikasi JWT (HS256, issuer + audience), pemeriksaan status akun, middleware authenticateToken, dan pembatasan role dengan authorizeRoles.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 30,
+                  "score": ""
+                }
+              ],
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 780,
+              "y": 70
+            },
+            "size": {
+              "width": 150,
+              "height": 150
+            },
+            "attrs": {
+              "text": {
+                "text": "4.1.3\nValidasi Input"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 5,
+            "id": "b61d8e84-16cd-48eb-be79-493774e17916",
+            "data": {
+              "type": "tm.Process",
+              "name": "4.1.3\nValidasi Input",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "135de4a8-2144-401e-9daf-21cb58580ced",
+                  "title": "T-03 Manipulasi dan input order tidak valid",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Tampering",
+                  "description": "Mengirimkan berat negatif, nol, melebihi 100 kg, ID layanan tidak valid, nama kosong, atau data pelanggan (nama, nomor HP) yang tidak sesuai. (Kategori STRIDE: T)",
+                  "mitigation": "Validasi server-side terhadap nama pelanggan, nomor HP (allow-list), service ID, dan berat pakaian. Total biaya dihitung backend dari harga di database.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 31,
+                  "score": ""
+                }
+              ],
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 780,
+              "y": 300
+            },
+            "size": {
+              "width": 150,
+              "height": 150
+            },
+            "attrs": {
+              "text": {
+                "text": "4.1.4\nPemeriksaan dan\nPengelolaan\nPelanggan"
+              },
+              "body": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 6,
+            "id": "21470ed5-4497-4652-ae07-d052007216e7",
+            "data": {
+              "type": "tm.Process",
+              "name": "4.1.4\nPemeriksaan dan\nPengelolaan\nPelanggan",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "3d04888e-a3f3-48e3-9500-8215fc4a56c9",
+                  "title": "T-02 Kebocoran data order dan data pelanggan",
+                  "status": "Open",
+                  "severity": "Medium",
+                  "type": "Information disclosure",
+                  "description": "Pengguna Customer mencoba mengakses seluruh daftar pesanan atau melihat pesanan milik pengguna lain melalui endpoint GET. (Kategori STRIDE: I)",
+                  "mitigation": "Pembatasan data berdasarkan identitas Customer dan pemeriksaan kepemilikan pesanan sudah diterapkan. Status Sebagian: pagination untuk data berjumlah besar belum ada.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 32,
+                  "score": ""
+                },
+                {
+                  "id": "f636d054-143e-4dd7-b442-29a87e1ab3d8",
+                  "title": "T-04 SQL Injection",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Tampering",
+                  "description": "Menyisipkan karakter atau perintah SQL melalui parameter seperti email, nama pelanggan, ID layanan, dan ID pesanan. (Kategori STRIDE: T, I)",
+                  "mitigation": "Parameterized query dengan placeholder ? pada semua query yang melibatkan input pengguna; rule Semgrep dan ZAP active scan di pipeline.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 33,
+                  "score": ""
+                }
+              ],
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 550,
+              "y": 300
+            },
+            "size": {
+              "width": 150,
+              "height": 150
+            },
+            "attrs": {
+              "text": {
+                "text": "4.1.5\nPengambilan\nHarga Layanan"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 7,
+            "id": "46e0c722-1857-4da9-9c64-a5869e315ce4",
+            "data": {
+              "type": "tm.Process",
+              "name": "4.1.5\nPengambilan\nHarga Layanan",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "a27f0a84-6959-4b31-b988-54dd72beb479",
+                  "title": "T-04 SQL Injection",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Tampering",
+                  "description": "Menyisipkan karakter atau perintah SQL melalui parameter seperti email, nama pelanggan, ID layanan, dan ID pesanan. (Kategori STRIDE: T, I)",
+                  "mitigation": "Parameterized query dengan placeholder ? pada semua query yang melibatkan input pengguna; rule Semgrep dan ZAP active scan di pipeline.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 34,
+                  "score": ""
+                }
+              ],
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 320,
+              "y": 300
+            },
+            "size": {
+              "width": 150,
+              "height": 150
+            },
+            "attrs": {
+              "text": {
+                "text": "4.1.6\nPerhitungan Biaya\ndan Pembuatan ID"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 8,
+            "id": "c42080b5-2bcc-4e12-9454-1f27b06cf8d0",
+            "data": {
+              "type": "tm.Process",
+              "name": "4.1.6\nPerhitungan Biaya\ndan Pembuatan ID",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "4e539a24-9ba1-4b65-b78e-3a4d879524e8",
+                  "title": "T-03 Manipulasi dan input order tidak valid",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Tampering",
+                  "description": "Mengirimkan berat negatif, nol, melebihi 100 kg, ID layanan tidak valid, nama kosong, atau data pelanggan (nama, nomor HP) yang tidak sesuai. (Kategori STRIDE: T)",
+                  "mitigation": "Validasi server-side terhadap nama pelanggan, nomor HP (allow-list), service ID, dan berat pakaian. Total biaya dihitung backend dari harga di database.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 35,
+                  "score": ""
+                }
+              ],
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 320,
+              "y": 530
+            },
+            "size": {
+              "width": 150,
+              "height": 150
+            },
+            "attrs": {
+              "text": {
+                "text": "4.1.7\nPenyimpanan\nOrder"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 9,
+            "id": "1ab8b58d-3002-41a1-845f-fb52d502e219",
+            "data": {
+              "type": "tm.Process",
+              "name": "4.1.7\nPenyimpanan\nOrder",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "a83a5e93-a928-4459-8841-f65e35899dbd",
+                  "title": "T-04 SQL Injection",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Tampering",
+                  "description": "Menyisipkan karakter atau perintah SQL melalui parameter seperti email, nama pelanggan, ID layanan, dan ID pesanan. (Kategori STRIDE: T, I)",
+                  "mitigation": "Parameterized query dengan placeholder ? pada semua query yang melibatkan input pengguna; rule Semgrep dan ZAP active scan di pipeline.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 36,
+                  "score": ""
+                },
+                {
+                  "id": "b521bb0f-cbe8-4a11-b89b-15d9e3cb8cea",
+                  "title": "T-05 Kebocoran informasi internal melalui pesan kesalahan",
+                  "status": "Mitigated",
+                  "severity": "Low",
+                  "type": "Information disclosure",
+                  "description": "Memicu kesalahan pada autentikasi, pengolahan data, atau query database untuk memperoleh informasi struktur internal aplikasi. (Kategori STRIDE: I)",
+                  "mitigation": "Pesan kesalahan generik kepada pengguna; detail kesalahan hanya ditulis ke log server.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 37,
+                  "score": ""
+                }
+              ],
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 550,
+              "y": 530
+            },
+            "size": {
+              "width": 150,
+              "height": 150
+            },
+            "attrs": {
+              "text": {
+                "text": "4.1.8\nPencatatan\nRiwayat Status"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 10,
+            "id": "a526cf8c-862f-4d68-baea-6e02f317c0a2",
+            "data": {
+              "type": "tm.Process",
+              "name": "4.1.8\nPencatatan\nRiwayat Status",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "bfcbb24e-6f99-4d93-acbb-f2d31bfbe705",
+                  "title": "T-11 Keterbatasan jejak audit aktivitas",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Repudiation",
+                  "description": "Pengguna menyangkal perubahan data atau status pesanan yang telah dilakukannya. (Kategori STRIDE: R)",
+                  "mitigation": "Tabel order_status_history serta log audit JSON yang dikumpulkan terpusat melalui Promtail dan Loki.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 38,
+                  "score": ""
+                }
+              ],
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 780,
+              "y": 530
+            },
+            "size": {
+              "width": 150,
+              "height": 150
+            },
+            "attrs": {
+              "text": {
+                "text": "4.1.9\nPenyelesaian\nTransaksi dan\nRespons"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 11,
+            "id": "a90fb652-9b1c-4790-a8cd-3a6a4107fe76",
+            "data": {
+              "type": "tm.Process",
+              "name": "4.1.9\nPenyelesaian\nTransaksi dan\nRespons",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "d102fbb1-590e-47d8-a94a-de9ffa3e37c8",
+                  "title": "T-05 Kebocoran informasi internal melalui pesan kesalahan",
+                  "status": "Mitigated",
+                  "severity": "Low",
+                  "type": "Information disclosure",
+                  "description": "Memicu kesalahan pada autentikasi, pengolahan data, atau query database untuk memperoleh informasi struktur internal aplikasi. (Kategori STRIDE: I)",
+                  "mitigation": "Pesan kesalahan generik kepada pengguna; detail kesalahan hanya ditulis ke log server.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 39,
+                  "score": ""
+                }
+              ],
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 1100,
+              "y": 80
+            },
+            "size": {
+              "width": 190,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "D1 Users"
+              },
+              "topLine": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "strokeDasharray": null
+              },
+              "bottomLine": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "zIndex": 12,
+            "id": "623233ac-c57a-4eec-b9ad-bdea54d463dc",
+            "data": {
+              "type": "tm.Store",
+              "name": "D1 Users",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "702b90ad-999d-4fc5-a278-b02f8d1e463c",
+                  "title": "T-06 Kebocoran kredensial dan penyalahgunaan hak akses database",
+                  "status": "Open",
+                  "severity": "High",
+                  "type": "Information disclosure",
+                  "description": "Pihak tidak berwenang memperoleh DB_PASSWORD, JWT_SECRET, atau ADMIN_PASSWORD melalui file konfigurasi atau akses repositori. (Kategori STRIDE: I, E)",
+                  "mitigation": "Environment variable, .gitignore, secret scanning Gitleaks + Trivy, playbook Ansible rotasi JWT secret. Status Sebagian: akun database aplikasi belum least privilege.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 40,
+                  "score": ""
+                }
+              ],
+              "isALog": false,
+              "isEncrypted": false,
+              "isSigned": false,
+              "storesCredentials": true,
+              "storesInventory": false
+            }
+          },
+          {
+            "position": {
+              "x": 1100,
+              "y": 210
+            },
+            "size": {
+              "width": 190,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "D2 Customers"
+              },
+              "topLine": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "strokeDasharray": null
+              },
+              "bottomLine": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "zIndex": 13,
+            "id": "8ad569c0-3436-4db0-8ae0-1a17c6a03130",
+            "data": {
+              "type": "tm.Store",
+              "name": "D2 Customers",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "ec27d623-dd62-4885-9deb-a4997ad31d28",
+                  "title": "T-02 Kebocoran data order dan data pelanggan",
+                  "status": "Open",
+                  "severity": "Medium",
+                  "type": "Information disclosure",
+                  "description": "Pengguna Customer mencoba mengakses seluruh daftar pesanan atau melihat pesanan milik pengguna lain melalui endpoint GET. (Kategori STRIDE: I)",
+                  "mitigation": "Pembatasan data berdasarkan identitas Customer dan pemeriksaan kepemilikan pesanan sudah diterapkan. Status Sebagian: pagination untuk data berjumlah besar belum ada.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 41,
+                  "score": ""
+                }
+              ],
+              "isALog": false,
+              "isEncrypted": false,
+              "isSigned": false,
+              "storesCredentials": true,
+              "storesInventory": false
+            }
+          },
+          {
+            "position": {
+              "x": 1100,
+              "y": 340
+            },
+            "size": {
+              "width": 190,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "D3 Services"
+              },
+              "topLine": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              },
+              "bottomLine": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "zIndex": 14,
+            "id": "acba3c88-fe41-46c3-99ee-b29dcd278733",
+            "data": {
+              "type": "tm.Store",
+              "name": "D3 Services",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "c5ff3afc-ab71-4991-9b3a-ffe32a90b164",
+                  "title": "T-04 SQL Injection",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Tampering",
+                  "description": "Menyisipkan karakter atau perintah SQL melalui parameter seperti email, nama pelanggan, ID layanan, dan ID pesanan. (Kategori STRIDE: T, I)",
+                  "mitigation": "Parameterized query dengan placeholder ? pada semua query yang melibatkan input pengguna; rule Semgrep dan ZAP active scan di pipeline.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 42,
+                  "score": ""
+                }
+              ],
+              "isALog": false,
+              "isEncrypted": false,
+              "isSigned": false,
+              "storesCredentials": false,
+              "storesInventory": false
+            }
+          },
+          {
+            "position": {
+              "x": 1100,
+              "y": 470
+            },
+            "size": {
+              "width": 190,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "D4 Orders"
+              },
+              "topLine": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              },
+              "bottomLine": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "zIndex": 15,
+            "id": "91e9dd9f-cd6a-4206-9a49-987cefa024a1",
+            "data": {
+              "type": "tm.Store",
+              "name": "D4 Orders",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "05433c11-4c8e-48c5-a9bd-89b73377f2f9",
+                  "title": "T-13 Akses langsung ke layanan basis data",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Information disclosure",
+                  "description": "Pihak yang berhasil mengakses host atau jaringan container mencoba berkomunikasi langsung dengan MariaDB. (Kategori STRIDE: I, T, E)",
+                  "mitigation": "Port database tidak dipublikasikan; database hanya di jaringan Docker data (internal) sehingga hanya backend yang dapat menjangkaunya.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 43,
+                  "score": ""
+                }
+              ],
+              "isALog": false,
+              "isEncrypted": false,
+              "isSigned": false,
+              "storesCredentials": false,
+              "storesInventory": false
+            }
+          },
+          {
+            "position": {
+              "x": 1100,
+              "y": 600
+            },
+            "size": {
+              "width": 190,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "D5 Order Status History"
+              },
+              "topLine": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              },
+              "bottomLine": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "zIndex": 16,
+            "id": "a22cc5f6-a2a8-4594-b025-dc2765cd7cca",
+            "data": {
+              "type": "tm.Store",
+              "name": "D5 Order Status History",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "6c0037d8-ef10-47d2-95ad-555a14c38370",
+                  "title": "T-11 Keterbatasan jejak audit aktivitas",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Repudiation",
+                  "description": "Pengguna menyangkal perubahan data atau status pesanan yang telah dilakukannya. (Kategori STRIDE: R)",
+                  "mitigation": "Tabel order_status_history serta log audit JSON yang dikumpulkan terpusat melalui Promtail dan Loki.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 44,
+                  "score": ""
+                }
+              ],
+              "isALog": false,
+              "isEncrypted": false,
+              "isSigned": false,
+              "storesCredentials": false,
+              "storesInventory": false
+            }
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "POST /api/orders + JWT",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": true,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "protocol": "HTTP",
+              "threats": [
+                {
+                  "id": "d5a88036-9604-48d7-b30b-0804e961d976",
+                  "title": "T-07 Penyalahgunaan akses lintas origin (CORS)",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Information disclosure",
+                  "description": "Website dari origin yang tidak dikenal mencoba melakukan permintaan API melalui browser pengguna. (Kategori STRIDE: S, I)",
+                  "mitigation": "Whitelist origin melalui CORS_ORIGIN serta pembatasan metode HTTP dan header yang diizinkan.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 45,
+                  "score": ""
+                },
+                {
+                  "id": "1c0ba209-c0e5-46ff-943f-f235a9b9f692",
+                  "title": "T-09 Komunikasi data tanpa enkripsi",
+                  "status": "Open",
+                  "severity": "High",
+                  "type": "Information disclosure",
+                  "description": "Penyerang pada jaringan komunikasi dapat menyadap atau memodifikasi data HTTP antara frontend dan backend. (Kategori STRIDE: I, T)",
+                  "mitigation": "Belum diterapkan. Risiko diterima untuk lab lokal; produksi memerlukan terminasi HTTPS/TLS pada reverse proxy.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 46,
+                  "score": ""
+                }
+              ]
+            },
+            "id": "9656f985-c77f-4d94-81f6-aa3189ca8d3d",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "POST /api/orders + JWT"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "492e5204-d900-4e32-ac6e-51357b132754"
+            },
+            "target": {
+              "cell": "53923403-2c8d-4b61-b27d-62aebf2919ef"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "POST /api/orders + JWT",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "protocol": "HTTP",
+              "threats": [
+                {
+                  "id": "f47d5c05-9828-434d-9127-fe8e75c4d4da",
+                  "title": "T-08 Penyalahgunaan API dan Denial of Service",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Denial of service",
+                  "description": "Penyerang mengirimkan permintaan berulang ke endpoint login, pencarian pelanggan, atau daftar pesanan. (Kategori STRIDE: D)",
+                  "mitigation": "Rate limiting dua lapis (express-rate-limit dan Nginx), batas ukuran request, connection pool, batas memori/proses container, alert Prometheus.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 47,
+                  "score": ""
+                }
+              ]
+            },
+            "id": "737cbb7e-51a7-4e2b-85d1-7899ffbb737f",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "POST /api/orders + JWT"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "c7fa60fc-99fa-4f48-81a9-0eddd09ce74d"
+            },
+            "target": {
+              "cell": "53923403-2c8d-4b61-b27d-62aebf2919ef"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Verifikasi akun dan status",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": true,
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL",
+              "threats": [
+                {
+                  "id": "3d9c169e-f186-4cfe-8251-cae67426d3ab",
+                  "title": "T-06 Kebocoran kredensial dan penyalahgunaan hak akses database",
+                  "status": "Open",
+                  "severity": "High",
+                  "type": "Information disclosure",
+                  "description": "Pihak tidak berwenang memperoleh DB_PASSWORD, JWT_SECRET, atau ADMIN_PASSWORD melalui file konfigurasi atau akses repositori. (Kategori STRIDE: I, E)",
+                  "mitigation": "Environment variable, .gitignore, secret scanning Gitleaks + Trivy, playbook Ansible rotasi JWT secret. Status Sebagian: akun database aplikasi belum least privilege.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 48,
+                  "score": ""
+                }
+              ]
+            },
+            "id": "49d55f0e-37fd-4ec7-be3b-14f5f3623f1b",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Verifikasi akun dan status"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "53923403-2c8d-4b61-b27d-62aebf2919ef"
+            },
+            "target": {
+              "cell": "623233ac-c57a-4eec-b9ad-bdea54d463dc"
+            },
+            "vertices": [
+              {
+                "x": 720,
+                "y": 40
+              }
+            ]
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Identitas dan role",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "",
+              "threats": []
+            },
+            "id": "3336c046-0f1d-4974-a82f-8da4eed0ef42",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Identitas dan role"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "53923403-2c8d-4b61-b27d-62aebf2919ef"
+            },
+            "target": {
+              "cell": "66a4e6ee-5a1a-454b-935d-05525007353c"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Request terotorisasi",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "",
+              "threats": []
+            },
+            "id": "8eb3bb18-800b-4cf1-9271-ddde53b03b80",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Request terotorisasi"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "66a4e6ee-5a1a-454b-935d-05525007353c"
+            },
+            "target": {
+              "cell": "b61d8e84-16cd-48eb-be79-493774e17916"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Data order valid",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "",
+              "threats": []
+            },
+            "id": "65e2bc8a-1e54-42ea-8085-26a52d1f0b3f",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Data order valid"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "b61d8e84-16cd-48eb-be79-493774e17916"
+            },
+            "target": {
+              "cell": "21470ed5-4497-4652-ae07-d052007216e7"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Cari / simpan pelanggan (nama, nomor HP)",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL",
+              "threats": []
+            },
+            "id": "486dc856-2fc5-4458-b103-8be709a99cc2",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Cari / simpan pelanggan (nama, nomor HP)"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "21470ed5-4497-4652-ae07-d052007216e7"
+            },
+            "target": {
+              "cell": "8ad569c0-3436-4db0-8ae0-1a17c6a03130"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "customer_id",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "",
+              "threats": []
+            },
+            "id": "6ee87cca-37c5-44fa-bcaa-567186f80983",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "customer_id"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "21470ed5-4497-4652-ae07-d052007216e7"
+            },
+            "target": {
+              "cell": "46e0c722-1857-4da9-9c64-a5869e315ce4"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Harga per kg",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL",
+              "threats": []
+            },
+            "id": "95428a50-43d8-4d49-8a90-beddbda8cd02",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Harga per kg"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "acba3c88-fe41-46c3-99ee-b29dcd278733"
+            },
+            "target": {
+              "cell": "46e0c722-1857-4da9-9c64-a5869e315ce4"
+            },
+            "vertices": [
+              {
+                "x": 960,
+                "y": 480
+              },
+              {
+                "x": 700,
+                "y": 480
+              }
+            ]
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Harga layanan",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "",
+              "threats": []
+            },
+            "id": "b8bcda7d-30bd-49df-9678-e2c3150dc661",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Harga layanan"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "46e0c722-1857-4da9-9c64-a5869e315ce4"
+            },
+            "target": {
+              "cell": "c42080b5-2bcc-4e12-9454-1f27b06cf8d0"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Total biaya + ID order",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "",
+              "threats": []
+            },
+            "id": "0bcc6496-d90f-403f-83f5-2bd2ff6913a1",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Total biaya + ID order"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "c42080b5-2bcc-4e12-9454-1f27b06cf8d0"
+            },
+            "target": {
+              "cell": "1ab8b58d-3002-41a1-845f-fb52d502e219"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "INSERT order (transaksi)",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL",
+              "threats": [
+                {
+                  "id": "23a7319d-5f0a-46c1-b01f-1560c3b42dab",
+                  "title": "T-13 Akses langsung ke layanan basis data",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Information disclosure",
+                  "description": "Pihak yang berhasil mengakses host atau jaringan container mencoba berkomunikasi langsung dengan MariaDB. (Kategori STRIDE: I, T, E)",
+                  "mitigation": "Port database tidak dipublikasikan; database hanya di jaringan Docker data (internal) sehingga hanya backend yang dapat menjangkaunya.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 49,
+                  "score": ""
+                }
+              ]
+            },
+            "id": "a46f1679-8e64-434c-afa1-fbdfe3dba33f",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "INSERT order (transaksi)"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "1ab8b58d-3002-41a1-845f-fb52d502e219"
+            },
+            "target": {
+              "cell": "91e9dd9f-cd6a-4206-9a49-987cefa024a1"
+            },
+            "vertices": [
+              {
+                "x": 520,
+                "y": 500
+              },
+              {
+                "x": 960,
+                "y": 505
+              }
+            ]
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "ID order",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "",
+              "threats": []
+            },
+            "id": "bcdca057-9119-4122-b723-284001938753",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "ID order"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "1ab8b58d-3002-41a1-845f-fb52d502e219"
+            },
+            "target": {
+              "cell": "a526cf8c-862f-4d68-baea-6e02f317c0a2"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Status awal Queue",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL",
+              "threats": []
+            },
+            "id": "ccf8afca-2222-4f81-b974-30037f9c8bd6",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Status awal Queue"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "a526cf8c-862f-4d68-baea-6e02f317c0a2"
+            },
+            "target": {
+              "cell": "a22cc5f6-a2a8-4594-b025-dc2765cd7cca"
+            },
+            "vertices": [
+              {
+                "x": 760,
+                "y": 700
+              },
+              {
+                "x": 1000,
+                "y": 690
+              }
+            ]
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Commit / rollback",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "",
+              "threats": []
+            },
+            "id": "74d9e1c4-1292-4b5a-9ce6-b026a1e47576",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Commit / rollback"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "a526cf8c-862f-4d68-baea-6e02f317c0a2"
+            },
+            "target": {
+              "cell": "a90fb652-9b1c-4790-a8cd-3a6a4107fe76"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Respons JSON",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "protocol": "HTTP",
+              "threats": [
+                {
+                  "id": "a9e1d10f-ebf6-4285-9d23-b161360a3ab5",
+                  "title": "T-10 Header HTTP tidak diperkeras",
+                  "status": "Mitigated",
+                  "severity": "Low",
+                  "type": "Information disclosure",
+                  "description": "Informasi teknologi server atau konfigurasi HTTP dimanfaatkan untuk mengidentifikasi teknologi aplikasi. (Kategori STRIDE: I)",
+                  "mitigation": "X-Powered-By dinonaktifkan, nosniff, no-store; Nginx menambahkan CSP, X-Frame-Options DENY, Referrer-Policy, Permissions-Policy, server_tokens off.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 50,
+                  "score": ""
+                }
+              ]
+            },
+            "id": "2abb1a0c-1c2b-4011-8f1b-46db71d11cbc",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Respons JSON"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "a90fb652-9b1c-4790-a8cd-3a6a4107fe76"
+            },
+            "target": {
+              "cell": "c7fa60fc-99fa-4f48-81a9-0eddd09ce74d"
+            },
+            "vertices": [
+              {
+                "x": 560,
+                "y": 740
+              },
+              {
+                "x": 200,
+                "y": 700
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagramTop": 3,
+    "reviewer": "",
+    "threatTop": 50
+  }
+}

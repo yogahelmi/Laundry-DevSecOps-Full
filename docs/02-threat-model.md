@@ -1,7 +1,7 @@
 # 02 — Threat Model (STRIDE)
 
 Metode: **STRIDE per elemen DFD**, risiko = Likelihood × Impact (1–3 → Low 1–2, Medium 3–4, High 6–9).
-Diagram DFD di bawah dapat digambar ulang di **OWASP Threat Dragon** (Desktop/Web) dengan elemen dan trust boundary yang sama; simpan file JSON-nya ke `docs/threat-dragon/cloud-laundry.json` dan tangkap layar sebagai bukti.
+Model **OWASP Threat Dragon** ada di [`docs/threat-dragon/cloud-laundry.json`](threat-dragon/cloud-laundry.json) (buka lewat Threat Dragon Desktop/Web → *Open an existing threat model*). Isinya tiga diagram STRIDE — DFD Level 0, Level 1, dan Level 2 (dekomposisi proses 4.0 Manajemen Order) — dengan ancaman T-01 s.d. T-13 versi laporan yang ditempelkan ke elemen terkait. Diagram di bawah adalah tampilan tingkat deployment dari sistem yang sama.
 
 ## 1. Data Flow Diagram & trust boundary
 

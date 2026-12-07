@@ -20,7 +20,7 @@ Urutan: **A. Persiapan malam ini** → **B. Alur demo per rubrik** → **C. Pert
   ```powershell
   docker compose -f docker-compose.yml -f docker-compose.monitoring.yml -f docker-compose.ids.yml up -d --build
   ```
-- [ ] Gambar **DFD di OWASP Threat Dragon** (belum ada di repo) mengikuti `docs/02-threat-model.md` §1, simpan ke `docs/threat-dragon/cloud-laundry.json`, screenshot.
+- [ ] Buka `docs/threat-dragon/cloud-laundry.json` di **OWASP Threat Dragon** (3 diagram: DFD Level 0, 1, 2 + ancaman T-01 s.d. T-13), rapikan posisi bila perlu, lalu export gambar untuk laporan.
 - [ ] Siapkan bukti **sebelum vs sesudah** (rubrik minta ini): run CI lama (commit `6f51328`/`0b30651`) vs run baru, `artifacts/before-fix/zap-api-report.html` vs `artifacts/zap-api-report.html`.
 
 ## B. Alur demo per rubrik
@@ -28,7 +28,7 @@ Urutan: **A. Persiapan malam ini** → **B. Alur demo per rubrik** → **C. Pert
 | No | Aspek (bobot) | Tool | Status | Yang ditunjukkan saat demo |
 |---|---|---|---|---|
 | 1.1 | Application design (5%) | Mermaid (arsitektur, ERD, sequence) | ✅ | `docs/01-application-design.md` |
-| 1.2 | Threat modeling (10%) | STRIDE + **OWASP Threat Dragon** | ⚠️ DFD Threat Dragon belum dibuat | `docs/02-threat-model.md` (18 ancaman + mitigasi) + file Threat Dragon |
+| 1.2 | Threat modeling (10%) | STRIDE + **OWASP Threat Dragon** | ✅ | `docs/02-threat-model.md` (18 ancaman + mitigasi) + `docs/threat-dragon/cloud-laundry.json` dibuka di Threat Dragon |
 | 2.1 | SAST (10%) | **Semgrep** (OWASP Top 10, nodejs, express, github-actions + 6 rule custom) | ✅ | Job `SAST - Semgrep`, artifact `semgrep-sarif`, tab *Security → Code scanning*, `security/semgrep.yml` |
 | 2.2 | SCA (8%) | **npm audit**, **retire.js**, **OWASP Dependency-Check**, SBOM | ✅ (Dependency-Check butuh `NVD_API_KEY`) | Job `backend-tests`, `frontend-build`, `dependency-check` + laporan HTML |
 | 2.3 | Secrets (7%) | **Gitleaks** (full history) + Trivy secret | ✅ | `.gitleaks.toml` (allowlist terdokumentasi), `.env` di `.gitignore`. Demo: commit secret palsu di branch uji → job merah |
@@ -56,7 +56,7 @@ curl.exe -s -o NUL -w "%{http_code}`n" http://localhost/metrics       # harapan:
 1..14 | % { curl.exe -s -o NUL -w "%{http_code} " -H "Content-Type: application/json" -d '{\"email\":\"x@x.com\",\"password\":\"salahsalah\"}' http://localhost/api/auth/login }
 
 # 5.2 Alert: serangan LAMBAT (jeda 7 detik) supaya lolos rate limit Nginx dan tercatat backend.
-# Setelah total 10 login gagal dalam 5 menit -> alert BruteForceLoginSuspected + RateLimiterTriggered firing (~30 detik kemudian)
+# Setelah total 8 login gagal dalam 5 menit -> alert BruteForceLoginSuspected + RateLimiterTriggered firing (~30 detik kemudian)
 1..8 | % { curl.exe -s -o NUL -w "%{http_code} " -H "Content-Type: application/json" -d '{\"email\":\"x@x.com\",\"password\":\"salahsalah\"}' http://localhost/api/auth/login; Start-Sleep 7 }
 
 # 3.3 Suricata: payload SQLi/XSS/traversal
@@ -70,9 +70,9 @@ Lalu buka:
 - Grafana: http://127.0.0.1:3300 (port diatur lewat GRAFANA_PORT di .env; bawaan 3001 dicadangkan Windows di laptop ini) → dashboard *Security Overview*, Explore: `{compose_service="backend", category="audit"} | json` dan `{job="suricata"}`
 
 ### Demo rollback (5.3)
-- Windows: `.\rollback-local.ps1` (butuh image `:previous` di GHCR → minimal 2x CD sukses)
-- WSL/Linux: `ansible-playbook -i ansible/inventory.ini ansible/deploy.yml -e image_tag=<tag-rusak>` → auto-rollback
-- GitHub: *Actions → Rollback - Restore Previous Image → Run workflow* (otomatis ke `:previous`; tanpa input supaya lulus Checkov CKV_GHA_7)
+- **Utama (sudah diuji), WSL/Linux:** `ansible-playbook -i ansible/inventory.ini ansible/deploy.yml -e image_tag=<tag-rusak> -e pull_images=false -e owner=<owner-ghcr>` → rilis gagal start, playbook otomatis kembali ke rilis sehat dan berakhir merah dengan pesan "AUTOMATICALLY ROLLED BACK"
+- Windows: `.\rollback-local.ps1 -Tag latest` (sudah diuji). Tanpa `-Tag`, skrip memakai `:previous`, yang baru ada di GHCR setelah CD sukses minimal 2x; sebelum itu skrip berhenti di tahap pull tanpa mengganggu aplikasi yang sedang jalan
+- GitHub: *Actions → Rollback - Restore Previous Image → Run workflow* (otomatis ke `:previous`, jadi juga butuh minimal 2x CD sukses; tanpa input supaya lulus Checkov CKV_GHA_7)
 
 ## C. Pertanyaan yang mungkin muncul
 - **Kenapa ZAP API scan pakai JWT?** Supaya endpoint terproteksi ikut diserang (authenticated active scan), bukan cuma halaman publik.
