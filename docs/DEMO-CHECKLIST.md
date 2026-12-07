@@ -4,17 +4,11 @@ Urutan: **A. Persiapan malam ini** → **B. Alur demo per rubrik** → **C. Pert
 
 ## A. Persiapan (malam ini, wajib)
 
-- [ ] **Commit & push** semua perubahan (termasuk `.github/workflows/` yang dibuat ulang, `ansible/`, `.checkov.yaml`, `.gitleaks.toml`, `docs/`):
-  ```powershell
-  git add -A
-  git status            # pastikan .env TIDAK ikut
-  git commit -m "feat(devsecops): full pipeline, IaC scan, DAST API, observability, IR"
-  git push origin security-hardening
-  ```
-- [ ] Buka **Pull Request** `security-hardening → main` di GitHub → CI + DAST jalan otomatis. Tunggu hasilnya, perbaiki kalau ada job merah.
+- [x] **Commit & push** semua perubahan ke `security-hardening` (`.env` tidak ikut).
+- [x] **Pull Request** #3 `security-hardening → main`: CI + DAST hijau.
 - [ ] (Opsional) Tambah secret `NVD_API_KEY` (gratis di nvd.nist.gov) → *Settings → Secrets → Actions*. Tanpa ini Dependency-Check dilewati.
-- [ ] **Branch protection** `main`: *Settings → Branches* → Require status checks → `Security quality gate` + `Deploy staging stack and run ZAP baseline + API scan`.
-- [ ] Merge PR → workflow **CD** jalan → image muncul di GHCR (tab *Packages*).
+- [x] **Branch protection** `main`: required status checks `Security quality gate` + `Deploy staging stack and run ZAP baseline + API scan`. Perubahan ke `main` sekarang harus lewat PR.
+- [x] PR #3 di-merge → workflow **CD** sukses → image `latest`, `previous`, dan tag SHA ada di GHCR (tab *Packages*).
 - [ ] Tambah ke `.env`: `GRAFANA_ADMIN_USER=admin` dan `GRAFANA_ADMIN_PASSWORD=<password kuat>` (kalau tidak, stack monitoring gagal start).
 - [ ] Nyalakan **Docker Desktop**, lalu uji coba sekali stack lengkap:
   ```powershell
@@ -71,8 +65,8 @@ Lalu buka:
 
 ### Demo rollback (5.3)
 - **Utama (sudah diuji), WSL/Linux:** `ansible-playbook -i ansible/inventory.ini ansible/deploy.yml -e image_tag=<tag-rusak> -e pull_images=false -e owner=<owner-ghcr>` → rilis gagal start, playbook otomatis kembali ke rilis sehat dan berakhir merah dengan pesan "AUTOMATICALLY ROLLED BACK"
-- Windows: `.\rollback-local.ps1 -Tag latest` (sudah diuji). Tanpa `-Tag`, skrip memakai `:previous`, yang baru ada di GHCR setelah CD sukses minimal 2x; sebelum itu skrip berhenti di tahap pull tanpa mengganggu aplikasi yang sedang jalan
-- GitHub: *Actions → Rollback - Restore Previous Image → Run workflow* (otomatis ke `:previous`, jadi juga butuh minimal 2x CD sukses; tanpa input supaya lulus Checkov CKV_GHA_7)
+- Windows: `.\rollback-local.ps1` → menarik image `:previous` dari GHCR (tag ini sudah ada sejak CD pertama setelah merge PR #3) dan menjalankan health check. `:previous` berisi rilis lama tanpa fitur terbaru, jadi setelah demo pulihkan stack dengan `docker compose -f docker-compose.yml -f docker-compose.monitoring.yml -f docker-compose.ids.yml up -d --build`
+- GitHub: *Actions → Rollback - Restore Previous Image → Run workflow* (otomatis memindahkan `latest` ke `:previous` di registry; setelah demo jalankan ulang workflow CD untuk memulihkan `latest`; tanpa input supaya lulus Checkov CKV_GHA_7)
 
 ## C. Pertanyaan yang mungkin muncul
 - **Kenapa ZAP API scan pakai JWT?** Supaya endpoint terproteksi ikut diserang (authenticated active scan), bukan cuma halaman publik.
