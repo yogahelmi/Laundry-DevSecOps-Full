@@ -1,16 +1,19 @@
 name: CD - Build, Scan and Publish Images
 
-# Runs only on a push to main of THIS repository (never for forks / PR code).
+# Reusable workflow: it has NO trigger of its own. It is called by the `publish`
+# job of ci.yml, which runs only after "Security quality gate" is green on main
+# of THIS repository (never for forks / PR code). A failed Semgrep/Trivy/secret
+# scan therefore means no image is pushed.
 # Images are re-scanned before push; the previous release is kept as :previous
 # so "Rollback - Restore Previous Image" and ansible/rollback.yml can restore it.
 
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-  workflow_dispatch:
+  workflow_call:
+    secrets:
+      TELEGRAM_BOT_TOKEN:
+        required: false
+      TELEGRAM_CHAT_ID:
+        required: false
 
 permissions:
   contents: read
@@ -22,7 +25,7 @@ concurrency:
 jobs:
   publish:
     name: Build, scan and publish - ${{ matrix.service }}
-    if: github.repository_owner == 'yogahelmi' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.repository_owner == 'yogahelmi' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -118,3 +121,39 @@ jobs:
           echo "### Published ${IMAGE}" >> "$GITHUB_STEP_SUMMARY"
           echo "- tags: \`${SHA}\`, \`latest\` (old latest -> \`previous\`)" >> "$GITHUB_STEP_SUMMARY"
           echo "- digest: \`${DIGEST}\`" >> "$GITHUB_STEP_SUMMARY"
+
+  notify:
+    name: Notify release result
+    needs: publish
+    if: always() && needs.publish.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Telegram notification
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RESULT: ${{ needs.publish.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$RESULT" = "success" ]; then
+            text="✅ RILIS DIPUBLIKASIKAN
+          Repo: ${GITHUB_REPOSITORY}
+          Commit: ${GITHUB_SHA}
+          Tag: latest (rilis lama -> previous)
+          Security gate: PASSED
+          ${RUN_URL}"
+          else
+            text="🚨 PUBLISH GAGAL (${RESULT})
+          Repo: ${GITHUB_REPOSITORY}
+          Commit: ${GITHUB_SHA}
+          Image latest TIDAK berubah. Periksa Trivy re-scan / build.
+          ${RUN_URL}"
+          fi
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "::notice::TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID not set - notification skipped."
+            exit 0
+          fi
+          curl -fsS --max-time 15 -o /dev/null "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" --data-urlencode "text=${text}"

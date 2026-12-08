@@ -69,7 +69,9 @@ grafana:      "Cloud Laundry - Security Overview" 11 panel
 ```
 
 ## 6. Notifikasi nyata
-Ganti receiver demo di `monitoring/alertmanager/alertmanager.yml` dengan `telegram_configs` (contoh sudah ada, dikomentari). Simpan token bot di file yang tidak di-commit dan mount read-only.
+Alertmanager mengirim setiap alert ke `alert-receiver` (`monitoring/alert-receiver/server.js`), yang mencatatnya sebagai log JSON (ikut masuk Loki) dan meneruskannya ke **bot Telegram** bila `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID` diisi di `.env` (lihat `docs/05-incident-response.md` §5.1). Token hanya ada di `.env`, tidak di repo.
+
+**Alert dari Suricata.** Event IDS tidak hanya tersimpan di Loki: *Loki ruler* (`monitoring/loki/rules/suricata.yml`) mengevaluasi LogQL tiap 30 detik dan mengirim alert ke Alertmanager — `SuricataIDSAlert` (satu alert per signature yang terdeteksi dalam 2 menit) dan `SuricataAttackBurst` (≥ 20 alert dalam 5 menit, critical). Keduanya berlabel `category="security"` sehingga dirutekan ke receiver keamanan dan Telegram.
 
 ## 7. Query Loki berguna
 ```logql

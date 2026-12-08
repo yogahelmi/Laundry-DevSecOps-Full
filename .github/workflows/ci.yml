@@ -1,8 +1,11 @@
 name: CI - Test and Security
 
 # Shift-left pipeline: every PR / push runs tests, SAST, SCA, secrets, IaC and
-# container scanning in parallel. `security-gate` aggregates the results and is
-# the single required status check (branch protection) -> fail-fast on High/Critical.
+# container scanning in parallel. `security-gate` reads the job results and the
+# scan reports, takes action (PR comment, Telegram alert) and is the single
+# required status check (branch protection) -> fail-fast on High/Critical.
+# Images are published ONLY by the `publish` job, which needs a green gate:
+# a failed Semgrep (or any other) scan means nothing is pushed to the registry.
 
 on:
   push:
@@ -19,7 +22,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel a run on main half-way through publishing.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # ---------------------------------------------------------------- Test + SCA
@@ -186,7 +190,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Full scan -> SARIF report (OWASP Top 10 + custom rules)
+      # One scan, two reports. No "|| true": a scan that cannot run fails the job.
+      - name: Scan (OWASP Top 10 + custom rules) -> SARIF + JSON
         run: |
           semgrep scan \
             --config p/owasp-top-ten \
@@ -196,14 +201,45 @@ jobs:
             --config p/github-actions \
             --config security/semgrep.yml \
             --exclude node_modules --exclude frontend/dist \
-            --sarif --output semgrep.sarif || true
+            --sarif-output=semgrep.sarif --json-output=semgrep.json
 
-      - name: Upload SARIF artifact
+      # Fails the job on any ERROR severity finding -> security-gate is BLOCKED
+      # -> the PR cannot be merged and the publish job never runs.
+      - name: Gate - block the pipeline on ERROR severity findings
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+
+          results = json.load(open("semgrep.json")).get("results", [])
+          errors = [r for r in results if r["extra"].get("severity") == "ERROR"]
+          others = len(results) - len(errors)
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              out.write("### Semgrep SAST\n\n")
+              out.write(f"- ERROR (blocking): **{len(errors)}**\n- WARNING/INFO (reported only): {others}\n\n")
+              if errors:
+                  out.write("| Rule | Location |\n|---|---|\n")
+                  for r in errors:
+                      out.write(f"| `{r['check_id']}` | `{r['path']}:{r['start']['line']}` |\n")
+
+          for r in errors:
+              message = r["extra"].get("message", "").replace("\n", " ")
+              print(f"::error file={r['path']},line={r['start']['line']},title=Semgrep {r['check_id']}::{message}")
+
+          if errors:
+              print(f"Semgrep found {len(errors)} ERROR severity finding(s): pipeline blocked, nothing will be published.")
+              sys.exit(1)
+          print("Semgrep: no ERROR severity findings.")
+          PY
+
+      - name: Upload Semgrep reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: semgrep-sarif
-          path: semgrep.sarif
+          name: semgrep-report
+          path: |
+            semgrep.sarif
+            semgrep.json
           retention-days: 30
 
       - name: Publish to GitHub code scanning
@@ -213,18 +249,6 @@ jobs:
         with:
           sarif_file: semgrep.sarif
           category: semgrep
-
-      - name: Gate - fail on ERROR severity findings
-        run: |
-          semgrep scan \
-            --config p/owasp-top-ten \
-            --config p/nodejs \
-            --config p/javascript \
-            --config p/expressjs \
-            --config p/github-actions \
-            --config security/semgrep.yml \
-            --exclude node_modules --exclude frontend/dist \
-            --severity ERROR --error
 
   # ------------------------------------------------------------------- Secrets
   gitleaks:
@@ -369,6 +393,11 @@ jobs:
           retention-days: 30
 
   # ---------------------------------------------------------------------- Gate
+  # Policy: every check must succeed. A job is allowed to be "skipped" only when
+  # it is optional (Dependency-Check without NVD_API_KEY still reports success).
+  # On BLOCKED the gate: 1) comments the verdict on the pull request,
+  # 2) alerts the team on Telegram, 3) fails the required status check so the
+  # PR cannot be merged, 4) keeps the `publish` job from running.
   security-gate:
     name: Security quality gate
     runs-on: ubuntu-latest
@@ -383,24 +412,138 @@ jobs:
       - checkov
       - filesystem-scan
       - container-scan
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
-      - name: Summarize and enforce
+      - name: Collect scan reports
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          path: reports
+
+      - name: Evaluate policy
+        id: evaluate
         env:
           RESULTS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          {
-            echo "## Security quality gate"
-            echo ""
-            echo "| Job | Result |"
-            echo "|---|---|"
-            echo "$RESULTS" | jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"'
-          } >> "$GITHUB_STEP_SUMMARY"
+          count() { # count <file> <jq filter> -> number, or "n/a" when the report is missing
+            if [ -s "$1" ]; then jq -r "$2" "$1" 2>/dev/null || echo "n/a"; else echo "n/a"; fi
+          }
+          semgrep_errors=$(count reports/semgrep-report/semgrep.json '[.results[]? | select(.extra.severity == "ERROR")] | length')
+          trivy_backend=$(count reports/trivy-backend/trivy-backend.json '[.Results[]? | (.Vulnerabilities[]?, .Secrets[]?)] | length')
+          trivy_frontend=$(count reports/trivy-frontend/trivy-frontend.json '[.Results[]? | (.Vulnerabilities[]?, .Secrets[]?)] | length')
+
           failed=$(echo "$RESULTS" | jq -r '[to_entries[] | select(.value.result != "success" and .value.result != "skipped") | .key] | join(", ")')
-          if [ -n "$failed" ]; then
-            echo "" >> "$GITHUB_STEP_SUMMARY"
-            echo "**BLOCKED** - failed: $failed" >> "$GITHUB_STEP_SUMMARY"
-            echo "::error::Security gate failed: $failed"
+          if [ -n "$failed" ]; then decision=BLOCKED; else decision=PASSED; fi
+
+          {
+            echo "<!-- security-quality-gate -->"
+            if [ "$decision" = PASSED ]; then
+              echo "## ✅ Security quality gate: PASSED"
+            else
+              echo "## ⛔ Security quality gate: BLOCKED"
+            fi
+            echo ""
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "$RESULTS" | jq -r 'to_entries[] | "| \(.key) | \(if .value.result == "success" then "✅ success" elif .value.result == "skipped" then "➖ skipped" else "❌ " + .value.result end) |"'
+            echo ""
+            echo "| Blocking findings | Count |"
+            echo "|---|---|"
+            echo "| Semgrep ERROR | ${semgrep_errors} |"
+            echo "| Trivy backend image (fixable HIGH/CRITICAL + secrets) | ${trivy_backend} |"
+            echo "| Trivy frontend image (fixable HIGH/CRITICAL + secrets) | ${trivy_frontend} |"
+            echo ""
+            if [ "$decision" = PASSED ]; then
+              echo "**Action:** merge allowed. On \`main\` the images are now built, re-scanned and published."
+            else
+              echo "**Failed:** ${failed}"
+              echo ""
+              echo "**Action taken:** merge blocked (required status check failed), image publish skipped, team notified on Telegram."
+            fi
+            echo ""
+            echo "[Pipeline run](${RUN_URL})"
+          } > gate.md
+          cat gate.md >> "$GITHUB_STEP_SUMMARY"
+
+          {
+            echo "decision=${decision}"
+            echo "failed=${failed}"
+            echo "semgrep_errors=${semgrep_errors}"
+          } >> "$GITHUB_OUTPUT"
+
+      # Action 1: put the verdict where the author sees it (one comment, updated on every run).
+      - name: Comment the verdict on the pull request
+        if: always() && github.event_name == 'pull_request' && steps.evaluate.outputs.decision != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          api="${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}"
+          auth=(-H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json")
+          existing=$(curl -fsS "${auth[@]}" "${api}/issues/${PR_NUMBER}/comments?per_page=100" \
+            | jq -r '[.[] | select(.body | contains("<!-- security-quality-gate -->"))][0].id // empty')
+          jq -Rs '{body: .}' gate.md > payload.json
+          if [ -n "$existing" ]; then
+            curl -fsS -o /dev/null -X PATCH "${auth[@]}" "${api}/issues/comments/${existing}" -d @payload.json
+          else
+            curl -fsS -o /dev/null -X POST "${auth[@]}" "${api}/issues/${PR_NUMBER}/comments" -d @payload.json
+          fi
+
+      # Action 2: alert the team.
+      - name: Notify Telegram when blocked
+        if: always() && steps.evaluate.outputs.decision == 'BLOCKED'
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          FAILED: ${{ steps.evaluate.outputs.failed }}
+          SEMGREP_ERRORS: ${{ steps.evaluate.outputs.semgrep_errors }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "::notice::TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID not set - notification skipped."
+            exit 0
+          fi
+          text="⛔ SECURITY GATE BLOCKED
+          Repo: ${GITHUB_REPOSITORY}
+          Ref: ${GITHUB_REF_NAME} (${GITHUB_EVENT_NAME} oleh ${GITHUB_ACTOR})
+          Gagal: ${FAILED}
+          Semgrep ERROR: ${SEMGREP_ERRORS}
+          Tindakan: merge diblokir, image tidak dipublikasikan.
+          ${RUN_URL}"
+          curl -fsS --max-time 15 -o /dev/null "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" --data-urlencode "text=${text}"
+
+      # Action 3: fail the required status check -> no merge, no publish.
+      - name: Enforce decision
+        if: always()
+        env:
+          DECISION: ${{ steps.evaluate.outputs.decision }}
+          FAILED: ${{ steps.evaluate.outputs.failed }}
+        run: |
+          if [ "$DECISION" != "PASSED" ]; then
+            echo "::error title=Security quality gate::BLOCKED - failed: ${FAILED:-gate could not be evaluated}"
             exit 1
           fi
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "**PASSED** - all security checks green." >> "$GITHUB_STEP_SUMMARY"
+          echo "Security quality gate passed."
+
+  # ------------------------------------------------------------------- Publish
+  # Continuous delivery is part of the same pipeline on purpose: it can only
+  # start after the gate is green, and only for trusted code on main.
+  publish:
+    name: Publish images
+    needs: security-gate
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.security-gate.result == 'success'
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/cd.yml
+    secrets:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

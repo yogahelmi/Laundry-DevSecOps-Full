@@ -16,6 +16,11 @@
         that: image_tag in ['previous', 'latest'] or image_tag is match('^[0-9a-f]{40}$')
         fail_msg: "image_tag must be previous, latest or a 40-char commit SHA"
 
+    - name: Notify rollback start
+      ansible.builtin.include_tasks: tasks/notify-telegram.yml
+      vars:
+        telegram_text: "🚨 INSIDEN: ROLLBACK MANUAL DIMULAI\nTarget: {{ image_tag }}\nRunbook: docs/05-incident-response.md (RB-01)"
+
     - name: Pull rollback target {{ image_tag }}
       ansible.builtin.command:
         cmd: "docker compose {{ compose_files }} pull {{ services | join(' ') }}"
@@ -34,6 +39,11 @@
 
     - name: Verify health after rollback
       ansible.builtin.include_tasks: tasks/health-check.yml
+
+    - name: Notify rollback result
+      ansible.builtin.include_tasks: tasks/notify-telegram.yml
+      vars:
+        telegram_text: "⏪ ROLLBACK BERHASIL\nAplikasi sehat pada tag {{ image_tag }}."
 
     - name: Show running images
       ansible.builtin.command:

@@ -7,6 +7,8 @@
 # 3. Gate on the health check.
 # 4. If anything fails -> re-tag the snapshot as :rollback, restart on it,
 #    verify health again and fail the play so the incident is visible.
+# 5. Every outcome (deployed / rollback started / rollback done) is sent to the
+#    incident Telegram chat (tasks/notify-telegram.yml).
 - name: Deploy Cloud Laundry with automated rollback
   hosts: laundry_hosts
   gather_facts: false
@@ -52,7 +54,17 @@
           ansible.builtin.debug:
             msg: "Release {{ image_tag }} is healthy."
 
+        - name: Notify successful deployment
+          ansible.builtin.include_tasks: tasks/notify-telegram.yml
+          vars:
+            telegram_text: "✅ DEPLOY BERHASIL\nCloud Laundry rilis {{ image_tag }} lolos health gate dan sudah berjalan."
+
       rescue:
+        - name: Notify failed release (incident opened)
+          ansible.builtin.include_tasks: tasks/notify-telegram.yml
+          vars:
+            telegram_text: "🚨 INSIDEN: DEPLOY GAGAL\nRilis {{ image_tag }} gagal health gate. Rollback otomatis ke image sebelumnya sedang dijalankan.\nRunbook: docs/05-incident-response.md (RB-01)"
+
         - name: Abort if there is no known-good snapshot to roll back to
           ansible.builtin.fail:
             msg: "Deploy failed and no previous images were running; manual recovery required (docs/05-incident-response.md)."
@@ -75,6 +87,11 @@
 
         - name: Verify rollback health
           ansible.builtin.include_tasks: tasks/health-check.yml
+
+        - name: Notify completed automatic rollback
+          ansible.builtin.include_tasks: tasks/notify-telegram.yml
+          vars:
+            telegram_text: "⏪ ROLLBACK OTOMATIS BERHASIL\nRilis {{ image_tag }} dibatalkan. Aplikasi kembali sehat pada image sebelumnya (tag rollback).\nTindak lanjut: buka tiket insiden dan isi post-incident review."
 
         - name: Fail loudly after successful automatic rollback
           ansible.builtin.fail:

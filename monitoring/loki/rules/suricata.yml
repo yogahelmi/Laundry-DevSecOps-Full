@@ -1,0 +1,33 @@
+# Loki ruler: turns Suricata IDS events into real alerts.
+# Loki evaluates these LogQL rules and sends firing alerts to Alertmanager,
+# which routes category="security" to the Telegram receiver.
+groups:
+  - name: suricata-ids
+    interval: 30s
+    rules:
+      - alert: SuricataIDSAlert
+        expr: |
+          sum by (ids_signature) (
+            count_over_time({job="suricata", event_type="alert"} | json ids_signature="alert.signature" [2m])
+          ) > 0
+        for: 0m
+        labels:
+          severity: warning
+          category: security
+          source: suricata
+        annotations:
+          summary: "Suricata IDS: {{ $labels.ids_signature }}"
+          description: "{{ $value }} event terdeteksi dalam 2 menit terakhir. Lihat Grafana Explore: {job=\"suricata\", event_type=\"alert\"}."
+          runbook: "docs/05-incident-response.md#4-runbook"
+
+      - alert: SuricataAttackBurst
+        expr: sum(count_over_time({job="suricata", event_type="alert"}[5m])) >= 20
+        for: 0m
+        labels:
+          severity: critical
+          category: security
+          source: suricata
+        annotations:
+          summary: "Suricata IDS: lonjakan serangan (>= 20 alert dalam 5 menit)"
+          description: "{{ $value }} alert IDS dalam 5 menit. Indikasi scanning/serangan aktif; pertimbangkan blokir IP sumber atau isolasi (RB-03/RB-05)."
+          runbook: "docs/05-incident-response.md#rb-03-brute-force--credential-stuffing"

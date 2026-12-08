@@ -29,7 +29,7 @@ flowchart LR
 ```
 
 1. **Persiapan** — monitoring stack berjalan, alert dirutekan, playbook teruji (lihat §6 drill).
-2. **Deteksi** — sumber: alert Prometheus/Alertmanager, alert Suricata di Loki, laporan pengguna, kegagalan health gate deploy.
+2. **Deteksi** — sumber: alert Prometheus/Alertmanager, alert Suricata (Loki ruler → Alertmanager), notifikasi bot Telegram, laporan pengguna, kegagalan health gate deploy.
 3. **Analisis** — buka Grafana *Cloud Laundry - Security Overview*; korelasikan dengan `request_id`/`ip` di Loki.
 4. **Containment** — pilih runbook di §4.
 5. **Eradikasi** — perbaiki akar masalah lewat PR (pipeline penuh harus hijau, tanpa bypass gate).
@@ -83,11 +83,27 @@ Alert: `InvalidTokenSpike`, atau ditemukan secret di repo (Gitleaks).
 
 CD selalu menandai rilis sebelumnya sebagai `:previous` sebelum memperbarui `:latest`, dan setiap rilis punya tag SHA yang immutable.
 
+### 5.1 Notifikasi insiden (bot Telegram)
+
+Rollback tidak berjalan diam-diam: setiap tahap respon insiden mengirim pesan ke chat Telegram tim.
+
+| Kejadian | Pengirim | Pesan |
+|---|---|---|
+| Alert Prometheus (`BruteForceLoginSuspected`, `BackendDown`, …) dan Suricata (`SuricataIDSAlert`, `SuricataAttackBurst`) | Alertmanager → `alert-receiver` (`monitoring/alert-receiver/server.js`) | 🚨 FIRING / ✅ RESOLVED + ringkasan + runbook |
+| Deploy gagal health gate | `ansible/deploy.yml` (rescue) | 🚨 insiden dibuka, lalu ⏪ rollback otomatis berhasil |
+| Deploy berhasil | `ansible/deploy.yml` | ✅ rilis sehat |
+| Rollback manual | `ansible/rollback.yml`, `rollback-local.ps1` | mulai, berhasil, atau gagal (dengan sebab) |
+| Rollback registry | workflow **Rollback - Restore Previous Image** | berhasil / gagal |
+| Containment | `ansible/contain-incident.yml` | bukti dikumpulkan / JWT dirotasi / aplikasi diisolasi |
+| Security gate BLOCKED, image dipublikasikan / gagal | `ci.yml`, `cd.yml` | ⛔ / ✅ / 🚨 |
+
+Konfigurasi: buat bot lewat **@BotFather** (`/newbot`), kirim satu pesan ke bot, ambil `chat.id` dari `https://api.telegram.org/bot<TOKEN>/getUpdates`, lalu isi `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID` di `.env` (host: Alertmanager receiver, Ansible, PowerShell) dan sebagai **GitHub Actions secrets** (pipeline). Token tidak pernah di-commit; bila kosong, notifikasi dilewati dan proses pemulihan tetap berjalan. Kegagalan mengirim pesan tidak pernah menggagalkan rollback.
+
 ## 6. Drill (latihan) — wajib sebelum demo
 | Drill | Cara memicu | Hasil yang diharapkan |
 |---|---|---|
 | Brute force | 15× login salah | 429 setelah ~6 percobaan, alert `BruteForceLoginSuspected` firing, receiver `/alerts/security` menerima webhook |
-| Serangan web | `curl "http://localhost/api/services?q=1' OR 1=1"`, UA `sqlmap` | Alert Suricata 1000002/1000020 di Grafana |
+| Serangan web | `curl "http://localhost/api/services?q=1' OR 1=1"`, UA `sqlmap` | Alert Suricata 1000002/1000020 di Grafana, `SuricataIDSAlert` firing di Alertmanager, pesan Telegram |
 | Rilis rusak | deploy image yang langsung exit | `deploy.yml` auto-rollback, aplikasi kembali sehat |
 
 ### Hasil drill rilis rusak (lokal, 2026-12-01)

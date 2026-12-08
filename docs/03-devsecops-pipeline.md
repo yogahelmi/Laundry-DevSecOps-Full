@@ -17,7 +17,8 @@ flowchart LR
   end
   ci --> gate{security-gate<br/>required check}
   dev --> dast[DAST - ZAP<br/>baseline + API active auth]
-  gate -- main & sukses --> cd[CD<br/>scan ulang, push SHA+latest<br/>SBOM + provenance]
+  gate -- main & PASSED --> cd[publish = cd.yml<br/>scan ulang, push SHA+latest<br/>SBOM + provenance]
+  gate -- BLOCKED --> act[Komentar PR + Telegram<br/>merge diblokir, publish dilewati]
   cd --> ghcr[(GHCR)]
   ghcr --> deploy[Ansible deploy<br/>health gate + auto-rollback]
   rb[Rollback workflow] --> ghcr
@@ -34,7 +35,7 @@ flowchart LR
 | IaC | Checkov (Dockerfile, GitHub Actions, Ansible), Trivy misconfig | ada check gagal / misconfig High | `.checkov.yaml` |
 | Container | Trivy image (vuln+secret), SBOM CycloneDX | **High/Critical** yang sudah ada fix-nya | `ci.yml`, `cd.yml` |
 | DAST | ZAP baseline (frontend) + ZAP API scan aktif terautentikasi (OpenAPI) | alert dengan level **FAIL** di `rules.tsv` (SQLi, XSS, RCE, path traversal, header keamanan hilang) | `security/zap/` |
-| Gate | `security-gate` | salah satu job di atas gagal → status merah, merge diblokir | `ci.yml` |
+| Gate | `security-gate` | salah satu job di atas gagal → **BLOCKED**: komentar verdict di PR, notifikasi Telegram, status check merah (merge diblokir), job `publish` tidak jalan | `ci.yml` |
 
 ### Mengaktifkan blokir merge (wajib untuk bukti "fail-fast")
 GitHub → *Settings → Branches → Add branch protection rule* untuk `main`:
@@ -98,5 +99,16 @@ Laporan sebelum perbaikan disimpan di `artifacts/before-fix/` saat dijalankan lo
 ## 5. Pinning & keamanan pipeline itu sendiri
 - Action pihak ketiga di-pin ke tag versi (mis. `@v4`, `trivy-action@v0.36.0`). Risiko sisa: tag bisa dibajak; rencana berikutnya pin ke commit SHA.
 - `permissions: contents: read` default; izin tulis hanya per job yang butuh (`packages: write` di CD, `security-events: write` di Semgrep).
-- CD hanya jalan untuk `push` dari repo ini (bukan fork), dan `persist-credentials: false`.
+- CD (`cd.yml`) adalah *reusable workflow* tanpa trigger sendiri: hanya dipanggil job `publish` di `ci.yml` setelah `security-gate` hijau di `main` repo ini (bukan fork/PR), dan `persist-credentials: false`. Tidak ada jalur untuk mem-publish image tanpa melewati gate.
 - Input workflow rollback dilewatkan via `env`, bukan diinterpolasi langsung ke shell (mencegah script injection).
+
+## Cara kerja quality gate (aksi, bukan sekadar log)
+
+`security-gate` (`.github/workflows/ci.yml`) menjalankan empat langkah:
+
+1. **Kumpulkan laporan** — mengunduh artifact `semgrep-report` dan `trivy-*` dari job scanner.
+2. **Evaluasi kebijakan** — semua job wajib `success`; menghitung temuan pemblokir (Semgrep `ERROR`, Trivy High/Critical yang punya fix + secret) dan menetapkan keputusan `PASSED` / `BLOCKED`.
+3. **Aksi** — menulis/memperbarui satu komentar verdict di pull request, dan saat `BLOCKED` mengirim notifikasi ke bot Telegram (secret `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`).
+4. **Enforce** — `BLOCKED` membuat required status check gagal → PR tidak bisa di-merge, dan job `publish` (yang `needs: security-gate`) dilewati sehingga tidak ada image yang di-push.
+
+Semgrep: satu kali scan menghasilkan SARIF + JSON (tanpa `|| true`); langkah *Gate* membaca JSON dan menggagalkan job bila ada temuan severity `ERROR`. Urutannya: **Semgrep ERROR → job merah → gate BLOCKED → publish tidak jalan**.

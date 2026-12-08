@@ -24,7 +24,7 @@ Setiap baris rubrik dipetakan ke konfigurasi di repo dan bukti yang perlu ditang
 - [ ] GitHub Actions: graph CI (semua job paralel, `Security quality gate` hijau)
 - [ ] Run CI merah sebelum perbaikan (Semgrep/Checkov) dan hijau sesudahnya
 - [ ] Branch protection dengan required check
-- [ ] Artifact: `semgrep-sarif`, `checkov-sarif`, `sbom-*`, `dependency-check-report`, `owasp-zap-*`
+- [ ] Artifact: `semgrep-report`, `checkov-sarif`, `sbom-*`, `dependency-check-report`, `owasp-zap-*`
 - [ ] Laporan ZAP HTML (baseline & API)
 - [ ] Grafana: dashboard Security Overview saat drill brute force
 - [ ] Prometheus `/alerts` (firing) & Alertmanager

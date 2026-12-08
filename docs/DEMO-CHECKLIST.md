@@ -23,7 +23,7 @@ Urutan: **A. Persiapan malam ini** → **B. Alur demo per rubrik** → **C. Pert
 |---|---|---|---|---|
 | 1.1 | Application design (5%) | Mermaid (arsitektur, ERD, sequence) | ✅ | `docs/01-application-design.md` |
 | 1.2 | Threat modeling (10%) | STRIDE + **OWASP Threat Dragon** | ✅ | `docs/02-threat-model.md` (18 ancaman + mitigasi) + `docs/threat-dragon/cloud-laundry.json` dibuka di Threat Dragon |
-| 2.1 | SAST (10%) | **Semgrep** (OWASP Top 10, nodejs, express, github-actions + 6 rule custom) | ✅ | Job `SAST - Semgrep`, artifact `semgrep-sarif`, tab *Security → Code scanning*, `security/semgrep.yml` |
+| 2.1 | SAST (10%) | **Semgrep** (OWASP Top 10, nodejs, express, github-actions + 6 rule custom) | ✅ | Job `SAST - Semgrep`, artifact `semgrep-report`, tab *Security → Code scanning*, `security/semgrep.yml` |
 | 2.2 | SCA (8%) | **npm audit**, **retire.js**, **OWASP Dependency-Check**, SBOM | ✅ (Dependency-Check butuh `NVD_API_KEY`) | Job `backend-tests`, `frontend-build`, `dependency-check` + laporan HTML |
 | 2.3 | Secrets (7%) | **Gitleaks** (full history) + Trivy secret | ✅ | `.gitleaks.toml` (allowlist terdokumentasi), `.env` di `.gitignore`. Demo: commit secret palsu di branch uji → job merah |
 | 3.1 | Container scanning (5%) | **Trivy** image + SBOM CycloneDX | ✅ | Job `Container scan - backend/frontend`, artifact `sbom-*`; base `node:22-alpine` & `nginx-unprivileged`, non-root |
@@ -66,10 +66,12 @@ Lalu buka:
 ### Demo rollback (5.3)
 - **Utama (sudah diuji), WSL/Linux:** `ansible-playbook -i ansible/inventory.ini ansible/deploy.yml -e image_tag=<tag-rusak> -e pull_images=false -e owner=<owner-ghcr>` → rilis gagal start, playbook otomatis kembali ke rilis sehat dan berakhir merah dengan pesan "AUTOMATICALLY ROLLED BACK"
 - Windows: `.\rollback-local.ps1` → menarik image `:previous` dari GHCR (tag ini sudah ada sejak CD pertama setelah merge PR #3) dan menjalankan health check. `:previous` berisi rilis lama tanpa fitur terbaru, jadi setelah demo pulihkan stack dengan `docker compose -f docker-compose.yml -f docker-compose.monitoring.yml -f docker-compose.ids.yml up -d --build`
-- GitHub: *Actions → Rollback - Restore Previous Image → Run workflow* (otomatis memindahkan `latest` ke `:previous` di registry; setelah demo jalankan ulang workflow CD untuk memulihkan `latest`; tanpa input supaya lulus Checkov CKV_GHA_7)
+- GitHub: *Actions → Rollback - Restore Previous Image → Run workflow* (otomatis memindahkan `latest` ke `:previous` di registry; setelah demo jalankan workflow **CI - Test and Security** di `main` (*Run workflow*) untuk mem-publish ulang `latest` lewat gate; hasil rollback dikirim ke Telegram; tanpa input supaya lulus Checkov CKV_GHA_7)
 
 ## C. Pertanyaan yang mungkin muncul
 - **Kenapa ZAP API scan pakai JWT?** Supaya endpoint terproteksi ikut diserang (authenticated active scan), bukan cuma halaman publik.
 - **Kenapa ada allowlist Gitleaks?** Hanya kredensial sekali pakai untuk CI/DAST, dibatasi per file/regex, terdokumentasi.
-- **Apa yang terjadi kalau ada CVE High?** Job terkait merah → `Security quality gate` merah → PR tidak bisa di-merge, CD tidak jalan.
+- **Apa yang terjadi kalau ada CVE High / temuan Semgrep ERROR?** Job terkait merah → `Security quality gate` **BLOCKED** → komentar verdict di PR + notifikasi Telegram → PR tidak bisa di-merge, dan job `publish` (CD) dilewati sehingga tidak ada image yang di-push.
+- **Alert Suricata muncul di mana?** Loki ruler (`monitoring/loki/rules/suricata.yml`) → Alertmanager http://127.0.0.1:9093 (`SuricataIDSAlert`) → Telegram. Muncul ±1 menit setelah serangan uji.
+- **Notifikasi insiden?** Bot Telegram: alert Prometheus/Suricata, gate BLOCKED, publish, rollback (workflow, Ansible, PowerShell), containment. Butuh `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` di `.env` dan di GitHub secrets.
 - **Risiko sisa?** Action GitHub di-pin ke tag (belum SHA); scanner tidak menjamin aplikasi 100% aman.
