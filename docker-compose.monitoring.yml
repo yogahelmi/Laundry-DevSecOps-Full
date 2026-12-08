@@ -44,15 +44,22 @@ services:
       - "127.0.0.1:9093:9093"
     networks: [monitoring]
 
-  # Demo alert receiver: prints every alert Alertmanager sends as a log line,
-  # which Promtail also ships to Loki. Replace with Telegram/Slack/e-mail in
-  # monitoring/alertmanager/alertmanager.yml for real on-call notification.
+  # Alert receiver: logs every alert Alertmanager sends (Promtail ships the
+  # line to Loki) and forwards it to a Telegram bot when TELEGRAM_BOT_TOKEN and
+  # TELEGRAM_CHAT_ID are set in .env. Source: monitoring/alert-receiver/server.js
   alert-receiver:
     <<: *mon
-    image: mendhak/http-https-echo:35
+    image: node:22-alpine
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    command: ["node", "/app/server.js"]
     environment:
-      HTTP_PORT: 8080
-      LOG_IGNORE_PATH: /health
+      PORT: 8080
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+    volumes:
+      - ./monitoring/alert-receiver/server.js:/app/server.js:ro
     networks: [monitoring]
 
   loki:
@@ -61,6 +68,8 @@ services:
     command: -config.file=/etc/loki/loki-config.yml
     volumes:
       - ./monitoring/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+      # Loki ruler rules (tenant "fake" = single-tenant mode): Suricata -> Alertmanager
+      - ./monitoring/loki/rules:/etc/loki/rules/fake:ro
       - loki_data:/loki
     networks: [monitoring]
 

@@ -24,13 +24,8 @@ receivers:
     webhook_configs:
       - url: http://alert-receiver:8080/alerts/security
         send_resolved: true
-    # Real notification example (Telegram). Put the bot token in a file that is
-    # mounted read-only and NOT committed, then uncomment:
-    # telegram_configs:
-    #   - bot_token_file: /etc/alertmanager/secrets/telegram_token
-    #     chat_id: -1001234567890
-    #     parse_mode: HTML
-    #     send_resolved: true
+    # alert-receiver forwards these to the Telegram bot configured with
+    # TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID in .env (monitoring/alert-receiver/server.js).
 
 inhibit_rules:
   # While the backend is down, suppress noisy derivative alerts.

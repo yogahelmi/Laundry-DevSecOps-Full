@@ -3,6 +3,7 @@ name: Rollback - Restore Previous Image
 # Re-points :latest in GHCR to the :previous release (incident runbook RB-01).
 # No workflow_dispatch inputs on purpose (Checkov CKV_GHA_7): user input cannot
 # influence what is published. Record the incident ID in the run / incident log.
+# The result (success or failure) is sent to the incident Telegram chat.
 # To roll back to a specific commit SHA use ansible/rollback.yml or
 # rollback-local.ps1 on the host.
 
@@ -53,3 +54,33 @@ jobs:
           done
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "Next: run \`ansible-playbook -i ansible/inventory.ini ansible/rollback.yml\` or \`.\\rollback-local.ps1\` on the host." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Notify Telegram
+        if: always()
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RESULT: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$RESULT" = "success" ]; then
+            text="⏪ ROLLBACK REGISTRY BERHASIL
+          Repo: ${GITHUB_REPOSITORY}
+          latest -> previous (backend, frontend)
+          Oleh: ${GITHUB_ACTOR}
+          Lanjut: jalankan ansible/rollback.yml atau rollback-local.ps1 di host.
+          ${RUN_URL}"
+          else
+            text="🚨 ROLLBACK REGISTRY GAGAL (${RESULT})
+          Repo: ${GITHUB_REPOSITORY}
+          Oleh: ${GITHUB_ACTOR}
+          Eskalasi sesuai runbook RB-01.
+          ${RUN_URL}"
+          fi
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "::notice::TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID not set - notification skipped."
+            exit 0
+          fi
+          curl -fsS --max-time 15 -o /dev/null "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" --data-urlencode "text=${text}"

@@ -11,3 +11,7 @@ health_delay: 5
 services: [backend, frontend]
 # Set false to deploy images already present on the host (offline / drills).
 pull_images: true
+# Incident notifications: Telegram bot credentials are read from .env
+# (never stored in the repository). Empty = notifications disabled.
+telegram_bot_token: "{{ lookup('ansible.builtin.ini', 'TELEGRAM_BOT_TOKEN', type='properties', file=project_dir + '/.env', default='') | default('', true) | trim }}"
+telegram_chat_id: "{{ lookup('ansible.builtin.ini', 'TELEGRAM_CHAT_ID', type='properties', file=project_dir + '/.env', default='') | default('', true) | trim }}"

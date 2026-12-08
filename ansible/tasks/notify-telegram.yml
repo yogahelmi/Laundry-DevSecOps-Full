@@ -1,0 +1,26 @@
+# Sends an incident notification to the Telegram bot configured in .env
+# (TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID). Usage:
+#
+#   - ansible.builtin.include_tasks: tasks/notify-telegram.yml
+#     vars:
+#       telegram_text: "..."
+#
+# Skipped when the bot is not configured; a failed notification never fails
+# the play (recovery is more important than the message).
+- name: Send Telegram notification
+  ansible.builtin.uri:
+    url: "https://api.telegram.org/bot{{ telegram_bot_token }}/sendMessage"
+    method: POST
+    body_format: json
+    body:
+      chat_id: "{{ telegram_chat_id }}"
+      text: "{{ telegram_text }}"
+      disable_web_page_preview: true
+    status_code: 200
+    timeout: 10
+  when:
+    - telegram_bot_token | length > 0
+    - telegram_chat_id | length > 0
+  no_log: true          # the URL contains the bot token
+  failed_when: false
+  changed_when: false

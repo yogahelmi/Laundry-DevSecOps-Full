@@ -40,6 +40,11 @@
             executable: /bin/bash
           changed_when: true
 
+        - name: Notify evidence collected
+          ansible.builtin.include_tasks: tasks/notify-telegram.yml
+          vars:
+            telegram_text: "🗂 CONTAINMENT: bukti forensik dikumpulkan\nLokasi: {{ evidence_dir }} (hash di SHA256SUMS)."
+
         - name: Evidence location
           ansible.builtin.debug:
             msg: "Evidence stored in {{ evidence_dir }} (hashes in SHA256SUMS)."
@@ -73,6 +78,11 @@
 
         - name: Verify health
           ansible.builtin.include_tasks: tasks/health-check.yml
+
+        - name: Notify JWT rotation
+          ansible.builtin.include_tasks: tasks/notify-telegram.yml
+          vars:
+            telegram_text: "🔑 CONTAINMENT: JWT_SECRET dirotasi\nSemua sesi dicabut, pengguna harus login ulang. Aplikasi sehat."
       rescue:
         - name: JWT rotation failed
           ansible.builtin.fail:
@@ -82,7 +92,18 @@
 
     - name: Isolate public edge
       when: action == 'isolate'
-      ansible.builtin.command:
-        cmd: docker compose stop frontend
-        chdir: "{{ project_dir }}"
-      changed_when: true
+      block:
+        - name: Stop the public edge
+          ansible.builtin.command:
+            cmd: docker compose stop frontend
+            chdir: "{{ project_dir }}"
+          changed_when: true
+
+        - name: Notify isolation
+          ansible.builtin.include_tasks: tasks/notify-telegram.yml
+          vars:
+            telegram_text: "🛑 CONTAINMENT: aplikasi DIISOLASI\nEdge publik (frontend) dihentikan. Database dan log dipertahankan untuk forensik."
+      rescue:
+        - name: Isolation failed
+          ansible.builtin.fail:
+            msg: "Could not stop the public edge. Stop it manually (docker compose stop frontend) and escalate (RB-05)."
